@@ -1609,7 +1609,7 @@ Mage          Powerful damage spells are the Mage's forte.  His low hit
     (30) Conflagration
     (35) Passdoor
     (40) Perceive
-    (45) Frost Bolt                    (50) Quick
+    (45) Frost Bolt
 #
 STABLES
 
@@ -1792,6 +1792,7 @@ You can improve your spells by using the practice command.
 Use HELP MAGE SPELLS to see the spells of the mage.
 
 Skills: None
+Passives: War Caster (level 42), Quick (level 50)
 
 See also: PRACTICE "CLASS PLACEMENT POINTS"
 #
@@ -2354,6 +2355,8 @@ When it triggers, one of the following enchantments is applied at random for
   Confusion     (cannot use special attacks)
   Sluggishness  (reduced dodge chance)
  
+The snare also deals 100-200 damage when it triggers.  This damage cannot kill.
+
 See Also: TRAP TRAPPER BATTER EXPOSED CONFUSION SLUGGISHNESS "STAT BONUS"
 #
 SUBDUE
@@ -4717,9 +4720,11 @@ Duration    : Instantaneous
 Level       : Level 18 Cleric, 18 Mage
 Mana Cost   : 50
 
-By casting this spell you can attempt to channel your mana into
-another player.  The spell is not perfect and some mana will be
-lost during the process of transferring.
+By casting this spell you can attempt to channel your mana into another player.
+The spell is not perfect and some mana will be lost during the process of
+transferring.
+At level 36 Mages and Clerics mastery of this spell improves, making it more
+efficient at transferring mana.
 #
 "HOLY BLESS"
 
@@ -6361,7 +6366,6 @@ See Also: REGENERATION
 #
 REGENERATION
 
-
 At every tick, or once per minute, a player recovers a certain percentage
 of his/her hit points, mana points, and move points.  The amount of points
 recovered depends on the players age and constitution.  Also, if a player
@@ -6375,25 +6379,39 @@ Cleric/Commando - 120/tick with all 3 ranks
 Bard/Ninja - 100/tick with all 3 ranks
 Paladin/Anti-Paladin - 90/tick with all 3 ranks
  
-Some subclass abilities raise these caps while in combat (see WAR CASTER and
-"INNER PEACE").
+Some subclass abilities raise these caps while in combat (see ARCANE SURGE and "INNER PEACE").
 
-See also: AGE CONSTITUTION MEMBERSHIP CLUB HUNGER THIRST "WAR CASTER"
+See also: AGE CONSTITUTION MEMBERSHIP CLUB HUNGER THIRST "ARCANE SURGE"
           "INNER PEACE"
 #
-"WAR CASTER"
+"ARCANE SURGE"
  
 Subclass Archmage: Level 1 (Mage)
  
 The Archmage is at their best in the thick of battle.  This is a passive
 ability that is only active while the Archmage is in combat.
  
-War Caster adds (10 + WIS bonus) * (Archmage subclass level) to the Archmage's
+Arcane Surge adds (10 + WIS bonus) * (Archmage subclass level) to the Archmage's
 mana regeneration, and raises the in-combat mana regeneration cap by the same
-amount.  At subclass level 5 with 25 Wisdom, the in-combat cap reaches 250 per
-tick.
+amount. At subclass level 5 with 25 Wisdom, the in-combat cap reaches 250 per
+tick (150 base mage + 100 from Arcane Channeling).
  
 See Also: SUBCLASSES ARCHMAGE REGENERATION "STAT BONUS"
+#
+"WAR CASTER"
+
+Class: Mage (Level 42)
+
+A veteran Mage keeps their composure in the thick of battle.  This is a passive
+ability that is always active.
+
+War Caster allows the Mage to cast any spell while fighting, regardless of the
+spell's normal position requirement.  Spells such as Armor, Sleep, Hold, and
+Word of Recall, which normally cannot be cast while in combat, can be cast
+freely.  Mages still cannot cast while sitting, resting, sleeping, or
+incapacitated.
+
+See Also: MAGE CAST "ARCANE CHANNELING"
 #
 TWINSPELL
  
@@ -7034,9 +7052,9 @@ See Also: SUBCLASSES "SUBCLASS TOKENS"
 "SUBCLASS TOKENS" TOKENS
 
 Subclass tokens can be given to the appropriate subclass master in return for
-subclass points.  Tokens can be given away, mailed and traded but cannot be rented or
-stored.  You must make use of the token before you rent or before there is a
-reboot.
+subclass points.  Tokens can be given away, mailed and traded but cannot be
+rented or stored.  You must make use of the token before you rent or before
+there is a reboot.
 
 Tokens are normally randomly distributed on creatures at the beginning of every
 reboot, and redistributed 5 times every 22 hours.  These tokens are unable to
@@ -7100,9 +7118,10 @@ The active component of this subclass level is the Awareness skill, which allows
 the Warlord or Ranger to always get the first hit against an opponent, even if the
 attacking creature targets another player.  This action will place the Warlord
 in the tank position automatically.  Awareness will only trigger if the Warlord
-or Ranger is not already engaged in combat.  If multiple Warlords/Rangers are active
-in the same room with the Awareness skill enabled, the last Warlord or Ranger to enter
-the room will be the one to take action.  This ability can be toggled on/off.
+or Ranger is not already engaged in combat.  If multiple Warlords/Rangers are
+active in the same room with the Awareness skill enabled, the last Warlord or
+Ranger to enter the room will be the one to take action. This ability can be
+toggled on/off.
 
 The success of this skill is increased by the user's Wisdom modifier.
 
@@ -7137,13 +7156,36 @@ shield equipment slot, increasing it from a normal 2x multiplier to 3x.
 Warlord subclass level 2 grants the warrior the capability of reaching -270
 Armor Class (AC), exceeding the normal limit of -250.
 
-The Default success chance is 80%
+The Default success chance is 80%.
 
-Note: Ranger and only gains access to the first component of this subclass
-level.   Rangers can never fail to protect a user.  They will also take 20%
-less damage from protecting their party.
+Note: Rangers only gains access to the first component of this subclass level.
+Rangers can never fail to protect a user. They will also take 20% less damage
+from protecting their party.
 
 See Also: SUBCLASSES WARLORD RESCUE DEXTERITY AC RANGER CRUSADER
+#
+"SHIELD BASH"
+
+Subclass Warlord: Level 2 (Warrior)
+
+The Warlord has learned to turn their shield into a weapon.  This is a passive
+ability that requires the Warlord to be equipping a shield.
+
+Whenever the Warlord successfully parries an attack, there is a 50% chance
+(+ the Warlord's Dexterity modifier) that they slam their shield into the
+attacker.  The same can happen when the Warlord successfully punches a target
+that is not fighting them.
+
+The damage dealt is the shield's armor value (up to 30) multiplied by 5 plus
+half of the Warlord's Strength modifier. A 25str Warlord with a 30ac shield
+would deal 300 damage with a successful shield bash.
+
+A shield bash that follows a parry also has a 33% chance to knock the attacker
+down. Bashing after a punch deals damage only, since the punch already knocks
+the target down. Targets that are immune to Bash cannot be knocked down, and
+invulnerability can prevent the shield bash entirely.
+
+See Also: SUBCLASSES WARLORD PARRY PUNCH PROTECT
 #
 "IRON FIST"
 
@@ -7174,11 +7216,11 @@ The Warlord is a force to be reckoned with on the battlefield, a veritable
 juggernaut of whirling blades and thick, tank-like armor.
  
 As a right of initiation into the ranks of the Juggernauts, the Warlord adorns
-their armor with jagged spikes, which can hurt those that attack them.  This
+their armor with jagged spikes, which can hurt those that attack them. This
 passive bonus is active so long as the warrior is wearing armor.  Whenever the
-Warlord is attacked there is a 20% chance (+ half of the Warlord's Dexterity
-modifier) that the attacker is hurt, whether the attack hits or misses.  The
-damage dealt is (100 - the Warlord's AC) / 4, up to 100 damage.
+Warlord is attacked there is a 20% chance (+ Warlord's Dexterity modifier) that
+the attacker is hurt, whether the attack hits or misses. The damage dealt is
+(100 - the Warlord's AC) / 4, up to 100 damage.
  
 Finally, the Warlord's success rate when using the Kick and Spin Kick skills is
 improved, and the input lag from using either skill is reduced to two rounds,
@@ -7282,7 +7324,7 @@ true maximum hit points (a temporary loss that is not saved). The maximum number
 of stacks depends on 2 * the Trapper's WIMPY setting, so a higher WIMPY setting
 results in fewer stacks.
  
-Frenzy follows a cycle: it ramps up, holds at its peak for 10 seconds, and then
+Frenzy follows a cycle: it ramps up, holds at its peak for 30 seconds, and then
 fatigue sets in. Once fatigued the bonuses end and the stacks bleed off by one
 on every monster action. Ending frenzy early skips straight to recovery. Frenzy
 cannot be started again until the Trapper has fully recovered. It can be started
@@ -7502,7 +7544,11 @@ inflict less damage.  Defilers with a non-evil alignment have a slightly lower
 chance of triggering these automatic attacks.
 
 The amount of damage inflicted ranges from 1.0x a normal hit for the least
-favorable conditions, to 2.5x a normal hit for the most favorable.
+favorable conditions, to 3.0x a normal hit for the most favorable.
+
+Shadowstep steals life while there is at least 1 stack of blood in the room,
+healing for 50% of the damage dealt plus 2% per point of intelligence bonus
+(up to 70%).  This healing can exceed the Defiler's maximum hit points.
 
 The success of this skill is based on how well it is practiced, and the
 character's dexterity.
@@ -7541,6 +7587,8 @@ chance increase for each blood level in the room, to a maximum of 20% chance.
 Finally, the damage inflicted by Shadowstep attacks is increased to a minimum of
 1.5x a normal hit for the least favorable conditions, to 3.0x a normal hit for
 the most favorable.
+
+Damage taken is reduced by 5% for each stack of blood in the room.
 
 See Also: SUBCLASSES DEFILER BACKSTAB "BLOOD LEVEL" "BLOOD LUST"
           "VAMPIRIC TOUCH" SHADOWSTEP
@@ -7705,22 +7753,6 @@ effect.
 
 See Also: SUBCLASSES INFIDEL BLINDNESS "CHILL TOUCH" CURSE PARALYSIS POISON
 #
-"DEMONIC THUNDER"
-
-Usage       : cast 'demonic thunder' <victim>
-Accumulative: No
-Duration    : Instantaneous (Damage) / 7 Days (Curse)
-Save        : None (Damage) / Versus spell negates (Curse)
-Mana Cost   : 100
-
-The this spell summons the sounds of the souls of the damned and focuses them on
-the victim.  The result is a huge thunder of sound that cannot be resisted,
-dealing a full 500 damage to the victim.
-
-This spell also will curse the victim on a failed saving throw vs. spell.
-
-See Also: CURSE
-#
 METEOR
  
 Usage       : cast 'meteor' <victim>
@@ -7729,13 +7761,13 @@ Duration    : Instantaneous
 Level       : Level 1 Archmage (Mage Subclass)
 Save        : -
 Mana Cost   : 5
-Damage      : (50 to 60) + (5 * INT bonus) + (DAMROLL/4)
+Damage      : (20 to 50) + DAMROLL
  
-While this spell does very little damage on its own, its low mana cost makes
-it the largest damage/mana ratio spell in existence.  It scales with the
-Archmage's INT bonus instead of receiving the normal class spell power bonus.
+This low-cost spell scales on the Archmage's DAMROLL making it the best mana
+to damage ratio spell in the game. It also scales with the normal class spell
+power bonus.
  
-See Also: SUBCLASSES ARCHMAGE "STAT BONUS"
+See Also: SUBCLASSES ARCHMAGE "STAT BONUS" "SPELL POWER"
 #
 "WRATH OF ANCIENTS"
 
@@ -7982,6 +8014,7 @@ it.  The form is chosen when casting:
  
 Sword      : Each round in combat, the sword strikes the Enchanter's opponent
              for magical damage equal to the Enchanter's damroll (minimum 1).
+             This value snapshots based on the value when cast.
  
 Sentinel   : Absorbs damage that would be taken by the Enchanter, after the
              reductions from Sanctuary and Fortitude have been applied.  It can
@@ -7991,8 +8024,7 @@ Sentinel   : Absorbs damage that would be taken by the Enchanter, after the
 Homunculus : Each round in combat there is a chance (a random value from 5 to
              WIS bonus, but at least 5%) that the homunculus restores 5 to 20
              mana to the Enchanter's group and deals 50 * (INT bonus + 5)
-             magical damage.  It also grants +25 mana regeneration, and +25
-             to the in-combat mana regeneration cap.
+             magical damage.  If it doesn't, it instead grants between 1 and 3 mana to the Enchanter.
  
 See Also: SUBCLASSES ENCHANTER "STAT BONUS" REGENERATION
 #
@@ -8007,7 +8039,7 @@ The Archmage is a subclass of the Mage.
 For help on each spell, just type HELP <spell name>
  
 Level         Spell
-  1           METEOR / WAR CASTER
+  1           METEOR / ARCANE SURGE
   2           ORB OF PROTECTION
   3           TWINSPELL
   4           WRATH OF ANCIENTS
@@ -8066,17 +8098,15 @@ See Also: SUBCLASSES ROGUE BLINDNESS
 TROPHY
 
 Subclass Rogue: Level 2 (Thief)
-Subclass Trapper: Level 4 (Nomad)
 
 Trophy is a group buff skill.  Creating a trophy inspires the group at a cost of
-10 mana per character that will receive a benefit.  If the Rogue or Trapper does
-not have enough mana, players will receive the benefit from the "top down" of
-the party list, with the Rogue or Trapper always first until their mana is below
-10.  The benefits gained from the trophy effect are +2 hitroll and +2 damroll,
-and the duration of the effect is 10 ticks.  This skill causes a 1 round skill
-lag when used.
+10 mana per character that will receive a benefit.  If the Rogue does not have
+enough mana, players will receive the benefit from the "top down" of the party
+list, with the Rogue always first until their mana is below 10.  The benefits
+gained from the trophy effect are +2 hitroll and +2 damroll, and the duration of
+the effect is 10 ticks.  This skill causes a 1 round skill lag when used.
 
-See Also: SUBCLASSES ROGUE TRAPPER HITROLL DAMROLL
+See Also: SUBCLASSES ROGUE HITROLL DAMROLL
 #
 VEHEMENCE
 
@@ -8243,7 +8273,7 @@ For help on each skill, just type HELP <name of skill>
 
 Level         Skill
   1           AWARENESS
-  2           PROTECT
+  2           PROTECT + SHIELD BASH
   3           IRON FIST
   4           JUGGERNAUT
   5           BULWARK
@@ -9037,18 +9067,11 @@ Subclass: Druid, Level 1 (Cleric)
 Usage: degenerate (self only)
 
 By using this skill, the Druid can sacrifice health by absorbing hit points and
-converting them to mana at a 1:2 ratio.  All but 10 hit points can be converted,
+converting them to mana at a 1:1 ratio.  All but 10 hit points can be converted,
 depending on how much mana the Druid needs restored.
 
-For the next 5 ticks after using Degenerate, the Druid can only heal to 25% of
-their maximum hit points.  Additionally, all healing from spells or from
-regeneration is also reduced to 25% of normal during this period.
-
-The Druid must spend 20 ticks recovering after using Degenerate before they can
-use the skill again.
-
-While this skill can give the Druid much more available mana, there is a large
-risk of death if used carelessly.
+The Druid must wait 96 ticks (1 MUD day) after using Degenerate before they can
+use the skill again.  Healing and regeneration are not affected in the meantime.
 
 See Also: SUBCLASSES DRUID
 #
@@ -9852,12 +9875,14 @@ See Also: DUAL TRIPLE
 #
 "QUICK"
 
-Usage       : cast 'quick' (self only)
-Duration    : 5 Ticks
-Level       : Level 50 Mage
-Mana cost   : 100
+Class: Mage (Level 50)
 
-While affected by Quick, the caster can cast twice in the same combat round.
+This is a passive ability that is always active. While affected by Quick, the
+caster can cast twice in the same combat round.
+
+Exception: Wrath of Ancients cannot be quickened.
+
+See Also: MAGE "WRATH OF ANCIENTS"
 #
 "RUSH"
 
@@ -10039,7 +10064,7 @@ Usage: cunning (toggles on/off)
 When affected by Cunning, the Thief is able to expend their energy (mana) in
 order to grant them the ability to break through the Invulnerability
 spell/affect with their Backstab and Circle skills.  Piercing through a
-target's protective field has a cost of 10 mana points.
+target's protective field has a cost of 20 mana points.
 
 See Also: INVULNERABILITY CIRCLE BACKSTAB
 #
@@ -10214,6 +10239,16 @@ Nushi the Master Tinker can convert RP to item bonuses.
 Commands:
   offer upgrade <item> <stat or effect> [target] <payer> <amount>
   buy upgrade <item> <stat or effect> [target] <payer> <amount>
+  offer upgrade <item> owner <payer> <amount>
+  buy upgrade <item> owner <payer> <amount>
+
+Examples: (2 damroll 2 hitroll Flaming Bracelet base)
+  Increase damroll by 1, paid by one player
+    buy upgrade flaming dam player1 450
+  Increase hitroll up to 4 (2 steps), paid by two players
+    buy upgrade flaming hitroll 4 player1 400 player2 200
+  Add yourself as an owner, paid by one player
+    buy upgrade flaming owner player1 150
 
 Offer for a quote, nothing is charged. Use buy to confirm. You must
 be standing, and the item must be on its owner. Multiple payers are
@@ -10248,6 +10283,15 @@ Skills (+2 per tier):
   block, knock, punch, parry, dual, throw, dodge, peek, butcher, 
   trap, disarm, subdue, circle, triple, pummel, ambush, assault, 
   disembowel, taunt
+
+Owner:
+  Adds you as an owner of the item without changing anything else.  It
+  costs 10 RP (150 AQP), the same fee added to any upgrade when you are
+  not yet an owner.  Every current owner must be online on your
+  connection.  It does nothing, and costs nothing, if you already own the
+  item.  Items with no owner cannot be claimed this way; buy an upgrade
+  on them instead.
+
 #
 "RP RULES"
 
@@ -10259,8 +10303,8 @@ the price for 1 (10) + 2 (20) + 3 (30) = 60.
 All items improved with RP will become LIMITED (if they aren't already)
 and will have QUESTWEAR flag added (only owners listed can use).
 
-All items made QUESTWEAR or purchased will get one ownership flags added,
-each owner after that costs an additional QT.
+All items made QUESTWEAR or purchased will get one ownership flag added.
+Each owner after that costs an additional 10 RP.
 
 RP cannot be used to: remove antis from gear, remove the decay flag, nor
 remove an existing affect to make room for a new one.

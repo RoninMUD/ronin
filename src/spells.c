@@ -165,9 +165,6 @@ double class_spell_multiplier(CHAR *ch, int spell, bool heal) {
         return 1.0;
     }
   }
-  else if (spell == SPELL_METEOR) { /* Hardcoded INT scaling. */
-    return 1.0;
-  }
 
   int points = 0;
 
@@ -259,6 +256,7 @@ void aoe_spell(CHAR *ch, void (*func)(ubyte level, CHAR *ch, CHAR *victim, OBJ *
         if (IS_SET(aoe_flags, AOE_TAR_NPCS_ONLY) && !IS_NPC(temp_victim)) continue;
         if (!IS_SET(aoe_flags, AOE_TAR_OTHER_PCS) && !IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
         if (!IS_SET(aoe_flags, AOE_TAR_OTHER_NPCS) && IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+        if (!IS_SET(aoe_flags, AOE_TAR_GROUP) && is_group_charmed_follower(temp_victim, ch)) continue;
       }
 
       func(level, ch, temp_victim, 0);
@@ -323,16 +321,6 @@ int magic_heal(CHAR *ch, CHAR *victim, int spell, int heal, bool overheal) {
   if (IS_MORTAL(victim)) {
     if (check_subclass(victim, SC_BANDIT, 3)) {
       heal += (heal * number(10, 15)) / 100;
-    }
-
-    /* Degenerate */
-    ENCH *degen = ench_get_from_char(victim, 0, ENCHANT_DEGENERATE);
-
-    if (degen && (degen->duration >= 15)) {
-      send_to_char("The magic of the spell heals only a fraction your degenerated body.\n\r", victim);
-
-      heal /= 4;
-      hp_limit /= 4;
     }
   }
 
@@ -2124,22 +2112,6 @@ void cast_perceive(ubyte level, CHAR *ch, char *arg, int type, CHAR *victim, OBJ
 
     case SPELL_TYPE_STAFF:
       aoe_spell(ch, spell_perceive, level, AOE_TAR_ALL_CHARS);
-      break;
-  }
-}
-
-void cast_quick(ubyte level, CHAR *ch, char *arg, int type, CHAR *victim, OBJ *obj) {
-  switch (type) {
-    case SPELL_TYPE_POTION:
-      victim = ch;
-    case SPELL_TYPE_SPELL:
-    case SPELL_TYPE_WAND:
-    case SPELL_TYPE_SCROLL:
-      spell_quick(level, ch, victim, 0);
-      break;
-
-    case SPELL_TYPE_STAFF:
-      aoe_spell(ch, spell_quick, level, AOE_TAR_ALL_CHARS);
       break;
   }
 }

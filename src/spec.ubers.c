@@ -509,7 +509,7 @@ int ub_uber_kingspider(CHAR *uber, CHAR *ch, int cmd, char *arg)
 	char buf[MAX_STRING_LENGTH];
 	CHAR *vict, *next_vict;
 	//You must declare the reward so you get AQP.
-	int reward = 2;
+	int reward = 4;
 
 	//Define any other variables
 	OBJ *tmp;

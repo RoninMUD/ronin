@@ -367,13 +367,13 @@ int red_dragons_shelf(int room, CHAR *ch, int cmd, char *arg)
 	{
 		case 0:
 		{
-			send_to_room("A shadow rises on the other side of the volcano, ascending high into the sky.",real_room(CRATER_SHELF));
+			send_to_room("A shadow rises on the other side of the volcano, ascending high into the sky.\n\r",real_room(CRATER_SHELF));
 			dragontimer = 1;
 			break;
 		}
 		case 1:
 		{
-			send_to_room("The distant shadow moves closer and engages in a sharp plunge towards you.",real_room(CRATER_SHELF));
+			send_to_room("The distant shadow moves closer and engages in a sharp plunge towards you.\n\r",real_room(CRATER_SHELF));
 			dragontimer = 2;
 			break;
 		}

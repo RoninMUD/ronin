@@ -97,6 +97,7 @@ int STRENGTH_APPLY_INDEX(struct char_data *ch);
 
 bool SAME_GROUP_EX(CHAR *ch1, CHAR *ch2, bool ignore_aff_group);
 bool SAME_GROUP(CHAR *ch1, CHAR *ch2);
+bool is_group_charmed_follower(CHAR *victim, CHAR *ch);
 
 char *how_good(int percent);
 void check_equipment(CHAR *ch);

@@ -295,7 +295,23 @@ void shadowstep_spec(CHAR *ch, CHAR *victim, int cmd, const char *arg) {
       act("$n steps into the shadows and attacks you by surprise!", FALSE, ch, 0, victim, TO_VICT);
       act("$n steps into the shadows and attacks $N by surprise!", FALSE, ch, 0, victim, TO_NOTVICT);
 
-      damage(ch, victim, lround(calc_hit_damage(ch, victim, EQ(ch, WIELD), 0, RND_RND) * multi), get_attack_type(ch, EQ(ch, WIELD)), DAM_PHYSICAL);
+      /* Defiler SC5: Bathed in Blood - Shadowstep steals life while there is at least 1 stack of blood in the room.
+         Decided before the hit lands, since the room (or the victim) can change once damage() resolves. */
+      bool leech = check_subclass(ch, SC_DEFILER, 5) && (CHAR_REAL_ROOM(ch) != NOWHERE) && (ROOM_BLOOD(CHAR_REAL_ROOM(ch)) >= 1);
+      int hp_before = GET_HIT(victim);
+
+      int dealt = damage(ch, victim, lround(calc_hit_damage(ch, victim, EQ(ch, WIELD), 0, RND_RND) * multi), get_attack_type(ch, EQ(ch, WIELD)), DAM_PHYSICAL);
+
+      /* The victim may be dead and freed by now, so only hp_before is used (it also keeps overkill from healing). */
+      if (leech && (dealt > 0) && IS_ALIVE(ch)) {
+        int heal = (MIN(dealt, hp_before) * (50 + (2 * GET_INT_BONUS(ch)))) / 100; /* 30% + 2% per INT bonus (50% at 25 INT). */
+
+        if (heal > 0) {
+          send_to_char("You drink in the life that spills from the wound.\n\r", ch);
+
+          magic_heal(ch, ch, SKILL_SHADOWSTEP, heal, TRUE); /* Can overheal. */
+        }
+      }
     }
   }
 }

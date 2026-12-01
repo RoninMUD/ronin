@@ -672,10 +672,6 @@ void show_char_to_char(CHAR *target, CHAR *ch, int mode) {
           act("......a shield of power emanates from an orb above $n's head.", FALSE, target, 0, ch, TO_VICT);
         }
 
-        if (af_list[SPELL_QUICK]) {
-          act("......$n's words and gestures are magically quickened.", FALSE, target, 0, ch, TO_VICT);
-        }
-
         if (af_list[SPELL_HASTE]) {
           act("......$n's hastened actions move faster than reality.", FALSE, target, 0, ch, TO_VICT);
         }

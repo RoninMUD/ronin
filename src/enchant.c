@@ -1548,19 +1548,8 @@ int prophet_enchantment(ENCH *ench, CHAR *ch, CHAR *char_in_room, int cmd, char 
   return FALSE;
 }
 
+/* Degenerate is now a pure cooldown marker; it carries no penalty while active. */
 int degenerate_enchantment(ENCH *ench, CHAR *ch, CHAR *char_in_room, int cmd, char *arg) {
-  if (cmd == MSG_ROUND) {
-    if (!ench || !ch) return FALSE;
-
-    if ((ench->duration >= 15) && (GET_HIT(ch) > GET_MAX_HIT(ch) / 4)) {
-      send_to_char("Your health suffers from your degenerated condition.\n\r", ch);
-
-      GET_HIT(ch) = MAX(GET_MAX_HIT(ch) / 4, 1);
-    }
-
-    return FALSE;
-  }
-
   if (cmd == MSG_REMOVE_ENCH) {
     send_to_char("You feel strong enough to sacrifice your health for mana.\n\r", ch);
 
@@ -1689,7 +1678,7 @@ void assign_enchantments(void) {
   ENCHANTO("Remort"                         , ENCHANT_REMORTV2    ,  -1,   0,   0, APPLY_NONE            , AFF_NONE            , AFF_NONE, remortv2_enchantment);
   ENCHANTO("Immortalis' Grace"              , ENCHANT_IMM_GRACE   ,  -1,   0,   0, APPLY_NONE            , AFF_NONE            , AFF_NONE, imm_grace_enchantment);
 
-  ENCHANTO("Degenerate"                     , ENCHANT_DEGENERATE  ,  19,   0,   0, APPLY_NONE            , AFF_NONE            , AFF_NONE, degenerate_enchantment);
+  ENCHANTO("Degenerate"                     , ENCHANT_DEGENERATE  ,  96,   0,   0, APPLY_NONE            , AFF_NONE            , AFF_NONE, degenerate_enchantment);
 
   ENCHANTO("Fire Breath"                    , ENCHANT_FIREBREATH  ,   5,   0,   0, APPLY_NONE            , AFF_NONE            , AFF_NONE, firebreath_enchantment);
   ENCHANTO("Regeneration"                   , ENCHANT_REGENERATION,  23,   0,   0, APPLY_NONE            , AFF_NONE            , AFF_NONE, regeneration_enchantment);
@@ -1771,10 +1760,41 @@ int enchanted_by_type(CHAR *ch, int type) {
   return ench_get_from_char(ch, 0, type) ? TRUE : FALSE;
 }
 
-void enchantment_to_char(CHAR *victim, ENCH *enchantment, int must_find) {
-  if (enchantment) {
-    ench_to_char(victim, must_find ? ench_get_from_global(enchantment->name, enchantment->type) : enchantment, TRUE);
+/* Cooldown-style enchantments whose remaining duration should survive
+ * rent/death/quit.  Loading with must_find normally replaces the saved
+ * enchantment with the global template (full duration), which resets these
+ * cooldowns. */
+static bool ench_keeps_saved_duration(int type) {
+  switch (type) {
+    case ENCHANT_DEGENERATE:
+      return TRUE;
+    default:
+      return FALSE;
   }
+}
+
+void enchantment_to_char(CHAR *victim, ENCH *enchantment, int must_find) {
+  if (!enchantment) return;
+
+  if (!must_find) {
+    ench_to_char(victim, enchantment, TRUE);
+
+    return;
+  }
+
+  ENCH *global = ench_get_from_global(enchantment->name, enchantment->type);
+
+  if (!global) return;
+
+  /* Copy the template; never modify the global. ench_to_char() dups it. */
+  ENCH loaded = *global;
+
+  /* Keep the remaining time that was saved, clamped to the template's max. */
+  if (ench_keeps_saved_duration(loaded.type) && (enchantment->duration > 0) && (enchantment->duration <= loaded.duration)) {
+    loaded.duration = enchantment->duration;
+  }
+
+  ench_to_char(victim, &loaded, TRUE);
 }
 
 void enchantment_apply(CHAR *ch, bool overwrite, const char *name, int type, sh_int duration, byte interval, int modifier, byte location, long bitvector, long bitvector2, int(*func)(ENCH *ench, CHAR *ch, CHAR *char_in_room, int cmd, char *arg)) {

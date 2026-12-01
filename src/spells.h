@@ -200,7 +200,7 @@
 #define SPELL_CONFLAGRATION         130
 #define SPELL_SKILL_131             131
 #define SPELL_CONVERGENCE           132
-#define SPELL_ENCHANT_ARMOR        133
+#define SPELL_ENCHANT_ARMOR         133
 #define SPELL_DISINTEGRATE          134
 #define SKILL_HIDDEN_BLADE          135
 #define SPELL_VAMPIRIC              136
@@ -216,7 +216,7 @@
 #define SPELL_REMOVE_IMP_INVIS      146
 #define SPELL_SKILL_147             147
 #define SKILL_QUAD                  148
-#define SPELL_QUICK                 149
+#define SPELL_SKILL_149             149
 
 /* Note: 150-162 should not be used for direct damage spells/skills to avoid conflicting with weapon attack types used in damage(). */
 #define SPELL_DIVINE_INTERVENTION   150
@@ -539,7 +539,6 @@ void cast_disenchant( ubyte level, struct char_data *ch, char *arg, int si, stru
 void cast_petrify( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
 void cast_protection_from_good( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
 void cast_haste( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
-void cast_quick( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
 void cast_divine_intervention( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
 void cast_rush( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
 void cast_blood_lust( ubyte level, struct char_data *ch, char *arg, int si, struct char_data *tar_ch, struct obj_data *tar_obj);
@@ -883,9 +882,6 @@ void spell_haste(ubyte level, struct char_data *ch,
 void spell_firebreath(ubyte level, struct char_data *ch,
   struct char_data *victim, struct obj_data *obj);
 
-void spell_quick(ubyte level, struct char_data *ch,
-  struct char_data *victim, struct obj_data *obj); 
-  
 void spell_divine_intervention(ubyte level, struct char_data *ch,
   struct char_data *victim, struct obj_data *obj);
 

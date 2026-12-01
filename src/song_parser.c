@@ -310,7 +310,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && IS_NPC(tmp_victim))
+      if (ch != tmp_victim && IS_NPC(tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_forget(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -325,7 +325,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim))
+      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_blindness(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -341,7 +341,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && IS_NPC(tmp_victim))
+      if (ch != tmp_victim && IS_NPC(tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_sleep(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -390,7 +390,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim))
+      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_color_spray(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -437,7 +437,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim))
+      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_fear(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -469,7 +469,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && IS_NPC(tmp_victim))
+      if (ch != tmp_victim && IS_NPC(tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_charm_person(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -529,7 +529,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && IS_NPC(tmp_victim))
+      if (ch != tmp_victim && IS_NPC(tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_hold(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }
@@ -545,7 +545,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim))
+      if (ch != tmp_victim && !SAME_GROUP(ch, tmp_victim) && !is_group_charmed_follower(tmp_victim, ch))
       {
         spell_lethal_fire(GET_LEVEL(ch), ch, tmp_victim, NULL);
       }

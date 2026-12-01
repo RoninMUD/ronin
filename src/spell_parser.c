@@ -270,6 +270,11 @@ int USE_MANA(CHAR *ch, int spell_number) {
       mana = 40 + (GET_LEVEL(ch) * 2);
       break;
 
+    case SPELL_MANA_TRANSFER:
+      /* Level 36+ transfers 80 mana instead of 30 (see spell_mana_transfer() in magic.c), so it costs more as well. */
+      mana = (GET_LEVEL(ch) >= 36) ? 100 : spell_info[spell_number].min_usesmana;
+      break;
+
     case SPELL_FURY:
       mana = ((GET_CLASS(ch) == CLASS_PALADIN) && (GET_LEVEL(ch) == 50) && !CHAOSMODE) ? 120 : spell_info[spell_number].min_usesmana;
       break;
@@ -285,6 +290,20 @@ int USE_MANA(CHAR *ch, int spell_number) {
   }
 
   return mana;
+}
+
+/* Mage Level 40 passive: War Caster - Mages can cast any spell while fighting, regardless of the spell's minimum
+ * position. This only lowers the requirement to POSITION_FIGHTING; sitting, resting, etc. still prevent casting. */
+#define WAR_CASTER_MIN_LEVEL 42
+
+static int spell_minimum_position(CHAR *ch, int spl) {
+  int min_pos = spell_info[spl].minimum_position;
+
+  if ((min_pos > POSITION_FIGHTING) && IS_MORTAL(ch) && (GET_CLASS(ch) == CLASS_MAGIC_USER) && (GET_LEVEL(ch) >= WAR_CASTER_MIN_LEVEL)) {
+    return POSITION_FIGHTING;
+  }
+
+  return min_pos;
 }
 
 /* Assumes that *argument does start with first letter of chopped string */
@@ -386,7 +405,7 @@ void do_cast(struct char_data *ch, char *argument, int cmd) {
 
 
   /* Check Position */
-  if (GET_POS(ch) < spell_info[spl].minimum_position) {
+  if (GET_POS(ch) < spell_minimum_position(ch, spl)) {
     switch(GET_POS(ch)) {
       case POSITION_SLEEPING :
            send_to_char("You dream about great magical powers.\n\r", ch);
@@ -615,8 +634,8 @@ void do_cast(struct char_data *ch, char *argument, int cmd) {
 
   if (spl != SPELL_VENTRILOQUATE) say_spell(ch, spl);
 /*  WAIT_STATE(ch, spell_info[spl].beats);*/
-  if (affected_by_spell(ch,SPELL_QUICK) && spl != SPELL_WRATH_ANCIENTS)
-    WAIT_STATE(ch, PULSE_VIOLENCE/2); /* If affected by Quick cast twice in 1 round - wrath cannot be quickened */
+  if (GET_CLASS(ch) == CLASS_MAGIC_USER && GET_LEVEL(ch) >= 50 && spl != SPELL_WRATH_ANCIENTS)
+    WAIT_STATE(ch, PULSE_VIOLENCE/2); /* if level 50 mage cast twice in 1 round - wrath cannot be quickened */
   else WAIT_STATE(ch, PULSE_VIOLENCE);
 
   /* Druid SC4: Elemental Form - Bypasses concentration check. */
@@ -1120,7 +1139,6 @@ void assign_spell_pointers(void) {
   SPELLO(SPELL_PROTECT_FROM_EVIL,   30, POSITION_STANDING, 57,  6, 57, 24, 57, 20, 57, 57,   30, TAR_SELF_ONLY,                                                                cast_protection_from_evil);
   SPELLO(SPELL_PROTECT_FROM_GOOD,   30, POSITION_STANDING, 57,  6, 57, 57, 18, 57, 57, 57,   30, TAR_SELF_ONLY,                                                                cast_protection_from_good);
   SPELLO(SPELL_PW_KILL,             30, POSITION_FIGHTING, 26, 57, 57, 57, 30, 57, 57, 57,  100, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_power_word_kill);
-  SPELLO(SPELL_QUICK,               30, POSITION_FIGHTING, 50, 57, 57, 57, 57, 57, 57, 57,  100, TAR_SELF_ONLY,                                                                cast_quick);
   SPELLO(SPELL_RAGE,                30, POSITION_FIGHTING, 57, 57, 57, 57, 50, 57, 57, 57,  130, TAR_SELF_ONLY,                                                                cast_rage);
   SPELLO(SPELL_REAPPEAR,            30, POSITION_STANDING, 10, 57, 57, 57, 57,  9, 57, 57,   20, TAR_OBJ_INV | TAR_OBJ_EQUIP,                                                  cast_reappear);
   SPELLO(SPELL_RECHARGE,            30, POSITION_STANDING, 17, 20, 57, 57, 57, 16, 57, 57,   30, TAR_OBJ_INV | TAR_OBJ_EQUIP,                                                  cast_recharge);
@@ -1154,22 +1172,22 @@ void assign_spell_pointers(void) {
   SPELLO(SPELL_WIND_SLASH,          30, POSITION_FIGHTING, 57, 57, 30, 57, 57, 57, 57, 57,   85, TAR_IGNORE,                                                                   cast_wind_slash);
   SPELLO(SPELL_WORD_OF_RECALL,      30, POSITION_STANDING, 13, 11, 19, 57, 57,  6, 57, 19,   25, TAR_SELF_ONLY,                                                                cast_word_of_recall);
   // Enchanter
-  SPELLO(SPELL_MIRROR_IMAGE,        30, POSITION_STANDING, 30, 57, 57, 57, 57, 57, 57, 57,  100, TAR_CHAR_ROOM,                                                                cast_mirror_image);
-  SPELLO(SPELL_FAMILIAR,            30, POSITION_STANDING, 30, 57, 57, 57, 57, 57, 57, 57,   80, TAR_IGNORE,                                                                   cast_familiar);
-  SPELLO(SPELL_DISRUPT_SANCT,       30, POSITION_STANDING, 30, 57, 57, 57, 57, 57, 57, 57,  250, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_disrupt_sanct);
+  SPELLO(SPELL_MIRROR_IMAGE,        30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,  100, TAR_CHAR_ROOM,                                                                cast_mirror_image);
+  SPELLO(SPELL_FAMILIAR,            30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,   80, TAR_IGNORE,                                                                   cast_familiar);
+  SPELLO(SPELL_DISRUPT_SANCT,       30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,  250, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_disrupt_sanct);
   SPELLO(SPELL_MAGIC_WEAPON,        30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,   80, TAR_SELF_ONLY,                                                                cast_magic_weapon);
-  SPELLO(SPELL_GREATER_ELEMENTAL,   30, POSITION_STANDING, 30, 57, 57, 57, 57, 57, 57, 57,  200, TAR_IGNORE,                                                                   cast_greater_elemental);
+  SPELLO(SPELL_GREATER_ELEMENTAL,   30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,  200, TAR_IGNORE,                                                                   cast_greater_elemental);
   SPELLO(SPELL_TETHER,              30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,   20, TAR_IGNORE,                                                                   cast_tether);
   // Archmage
   SPELLO(SPELL_METEOR,              30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,    5, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_meteor);
-  SPELLO(SPELL_ORB_PROTECTION,      30, POSITION_STANDING, 30, 30, 57, 57, 57, 57, 57, 57,   50, TAR_SELF_ONLY,                                                                cast_orb_protection);
+  SPELLO(SPELL_ORB_PROTECTION,      30, POSITION_FIGHTING, 30, 30, 57, 57, 57, 57, 57, 57,   50, TAR_SELF_ONLY,                                                                cast_orb_protection);
   SPELLO(SPELL_WRATH_ANCIENTS,      30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,  250, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_wrath_ancients);
   SPELLO(SPELL_DISTORTION,          30, POSITION_FIGHTING, 30, 57, 57, 57, 57, 57, 57, 57,  100, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_distortion);
   // Druid
   SPELLO(SPELL_WALL_THORNS,         30, POSITION_FIGHTING, 57, 30, 57, 57, 57, 57, 57, 57,  100, TAR_IGNORE,                                                                   cast_wall_thorns);
   // Templar
   SPELLO(SPELL_MAGIC_ARMAMENT,      30, POSITION_FIGHTING, 57, 30, 57, 57, 57, 57, 57, 57,   75, TAR_SELF_ONLY,                                                                cast_magic_armament);
-  SPELLO(SPELL_FORTIFICATION,       30, POSITION_STANDING, 57, 30, 57, 57, 57, 57, 57, 57,  100, TAR_CHAR_ROOM,                                                                cast_fortification);
+  SPELLO(SPELL_FORTIFICATION,       30, POSITION_FIGHTING, 57, 30, 57, 57, 57, 57, 57, 57,  100, TAR_CHAR_ROOM,                                                                cast_fortification);
   SPELLO(SPELL_DIVINE_HAMMER,       30, POSITION_FIGHTING, 57, 30, 57, 57, 57, 57, 57, 57,  200, TAR_SELF_ONLY,                                                                cast_divine_hammer);
   // Ronin
   SPELLO(SPELL_BLUR,                30, POSITION_FIGHTING, 57, 57, 30, 57, 57, 57, 57, 57,   80, TAR_SELF_ONLY,                                                                cast_blur);
@@ -1178,19 +1196,19 @@ void assign_spell_pointers(void) {
   // Cavalier
   SPELLO(SPELL_MIGHT,               30, POSITION_FIGHTING, 57, 30, 57, 30, 57, 57, 57, 57,   50, TAR_SELF_ONLY,                                                                cast_might);
   SPELLO(SPELL_WRATH_OF_GOD,        30, POSITION_FIGHTING, 57, 57, 57, 30, 57, 57, 57, 57,  100, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_wrath_of_god);
-  SPELLO(SPELL_POWER_OF_DEVOTION,   30, POSITION_STANDING, 57, 57, 57, 30, 57, 57, 57, 57,  100, TAR_CHAR_ROOM,                                                                cast_power_of_devotion);
+  SPELLO(SPELL_POWER_OF_DEVOTION,   30, POSITION_FIGHTING, 57, 57, 57, 30, 57, 57, 57, 57,  100, TAR_CHAR_ROOM,                                                                cast_power_of_devotion);
   // Crusader
   SPELLO(SPELL_RIGHTEOUSNESS,       30, POSITION_FIGHTING, 57, 57, 57, 30, 57, 57, 57, 57,   30, TAR_SELF_ONLY,                                                                cast_righteousness);
   SPELLO(SPELL_POWER_OF_FAITH,      30, POSITION_FIGHTING, 57, 57, 57, 30, 57, 57, 57, 57,   50, TAR_CHAR_ROOM,                                                                cast_power_of_faith);
   // Defiler
-  SPELLO(SPELL_DESECRATE,           30, POSITION_STANDING, 57, 57, 57, 57, 30, 57, 57, 57,   70, TAR_OBJ_ROOM,                                                                 cast_desecrate);
+  SPELLO(SPELL_DESECRATE,           30, POSITION_FIGHTING, 57, 57, 57, 57, 30, 57, 57, 57,   70, TAR_OBJ_ROOM,                                                                 cast_desecrate);
   SPELLO(SPELL_BLACKMANTLE,         30, POSITION_FIGHTING, 57, 57, 57, 57, 30, 57, 57, 57,   70, TAR_SELF_ONLY,                                                                cast_blackmantle);
   // Infidel
   SPELLO(SPELL_SHADOW_WRAITH,       30, POSITION_FIGHTING, 57, 57, 57, 57, 30, 57, 57, 57,  100, TAR_SELF_ONLY,                                                                cast_shadow_wraith);
   SPELLO(SPELL_DUSK_REQUIEM,        30, POSITION_FIGHTING, 57, 57, 57, 57, 30, 57, 57, 57,   20, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_dusk_requiem);
   SPELLO(SPELL_WITHER,              30, POSITION_FIGHTING, 57, 57, 57, 57, 30, 57, 57, 57,   70, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_wither);
   // Mercenary
-  SPELLO(SPELL_IRON_SKIN,           30, POSITION_STANDING, 57, 57, 57, 57, 57, 57, 57, 30,   50, TAR_CHAR_ROOM,                                                                cast_iron_skin);
+  SPELLO(SPELL_IRON_SKIN,           30, POSITION_FIGHTING, 57, 57, 57, 57, 57, 57, 57, 30,   50, TAR_CHAR_ROOM,                                                                cast_iron_skin);
   SPELLO(SPELL_CLOUD_CONFUSION,     30, POSITION_FIGHTING, 57, 57, 57, 57, 57, 57, 57, 30,  100, TAR_IGNORE,                                                                   cast_cloud_confusion);
   SPELLO(SPELL_INCENDIARY_CLOUD,    30, POSITION_FIGHTING, 57, 57, 57, 57, 57, 57, 57, 30,  200, TAR_CHAR_ROOM | TAR_FIGHT_VICT | TAR_SELF_NONO,                               cast_incendiary_cloud);
   // Legionnaire
@@ -1315,7 +1333,6 @@ void assign_spell_text(void) {
   SPLTXTO(SPELL_PROTECT_FROM_EVIL,    "protection from evil",         "A cloak of radiant energy surrounds you.",                            "A cloak of radiant energy surrounds $n.",                                   "The radiant aura around your body begins to weaken.");
   SPLTXTO(SPELL_PROTECT_FROM_GOOD,    "protection from good",         "A cloak of chaotic energy surrounds you.",                            "A cloak of chaotic energy surrounds $n.",                                   "The chaotic aura around your body begins to weaken.");
   SPLTXTO(SPELL_PW_KILL,              "power word kill",              "",                                                                    "",                                                                          "");
-  SPLTXTO(SPELL_QUICK,                "quick",                        "Your mind begins to race.",                                           "$n's mind begins to race.",                                                 "Your thoughts slow.");
   SPLTXTO(SPELL_RAGE,                 "rage",                         "Rage courses through your body!",                                     "Rage courses through $n's body!",                                           "The rage coursing through your body subsides.");
   SPLTXTO(SPELL_REAPPEAR,             "reappear",                     "",                                                                    "",                                                                          "");
   SPLTXTO(SPELL_RECHARGE,             "recharge",                     "",                                                                    "",                                                                          "");

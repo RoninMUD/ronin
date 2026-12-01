@@ -93,6 +93,7 @@ void spell_hell_fire(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     damage(ch, temp_victim, 200 + (!IS_EVIL(temp_victim) ? GET_LEVEL(ch) : 0), SPELL_HELL_FIRE, DAM_FIRE);
@@ -110,6 +111,7 @@ void spell_death_spray(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     damage(ch, temp_victim, 120 + (level / 2), SPELL_DEATH_SPRAY, DAM_MAGICAL);
@@ -242,6 +244,7 @@ void spell_earthquake(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     damage(ch, temp_victim, dice(1, 8) + (IS_NPC(ch) ? 3 * level : level), SPELL_EARTHQUAKE, DAM_MAGICAL);
@@ -316,6 +319,7 @@ void spell_evil_word(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
       if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
       if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+      if (is_group_charmed_follower(temp_victim, ch)) continue;
       if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
       if (IS_EVIL(temp_victim)) continue;
 
@@ -336,6 +340,7 @@ void spell_holy_word(ubyte level, CHAR *ch,CHAR *victim, OBJ *obj) {
 
       if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
       if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+      if (is_group_charmed_follower(temp_victim, ch)) continue;
       if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
       if (IS_GOOD(temp_victim)) continue;
 
@@ -486,6 +491,7 @@ void spell_blindness_dust(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     spell_blindness(level, ch, temp_victim, 0);
@@ -655,9 +661,11 @@ void spell_cure_blind(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 }
 
 void spell_mana_transfer(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
+  int mana_gain = (level >= 36) ? 80 : 30;
+
   print_spell_messages(victim, SPELL_MANA_TRANSFER);
 
-  GET_MANA(victim) = MIN(GET_MANA(victim) + 30, SHRT_MAX);
+  GET_MANA(victim) = MIN(GET_MANA(victim) + mana_gain, SHRT_MAX);
 }
 
 void spell_holy_bless(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
@@ -1161,6 +1169,7 @@ void spell_poison_smoke(ubyte level, CHAR *ch,CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     spell_poison(level, ch, temp_victim, 0);
@@ -2177,6 +2186,7 @@ void spell_conflagration(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     act("The fires raging around $n burn you as well.", FALSE, victim, 0, temp_victim, TO_VICT);
@@ -2488,6 +2498,7 @@ void spell_searing_orb(ubyte lvl, CHAR *ch, CHAR *vict, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     for (OBJ *temp_obj = temp_victim->carrying, *next_obj; temp_obj; temp_obj = next_obj) {
@@ -2655,14 +2666,6 @@ void spell_perceive(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   }
 }
 
-void spell_quick(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
-  if (!aff_affected_by(victim, SPELL_QUICK)) {
-    print_spell_messages(victim, SPELL_QUICK);
-
-    aff_apply(victim, SPELL_QUICK, 5, 0, 0, 0, 0);
-  }
-}
-
 void spell_divine_intervention(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!aff_affected_by(victim, SPELL_DIVINE_INTERVENTION)) {
     print_spell_messages(victim, SPELL_DIVINE_INTERVENTION);
@@ -2706,6 +2709,7 @@ void spell_wind_slash(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
 
     damage(ch, temp_victim, number(140, 180) + (level / 2), SPELL_WIND_SLASH, DAM_MAGICAL);

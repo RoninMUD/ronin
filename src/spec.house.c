@@ -711,7 +711,7 @@ int uber_dream_shadow(CHAR *uber, CHAR *ch, int cmd, char *arg) {
     {
       next_vict = vict->next_in_room;
       if ( IS_NPC(vict) || !IS_MORTAL(vict) ) continue;
-      int reward = 6;
+      int reward = 10;
       sprintf(buf, "You are awarded with %d quest %s for the kill.\n\r", reward, reward > 1 ? "points" : "point");
       send_to_char(buf, vict);
       vict->ver3.quest_points += reward;

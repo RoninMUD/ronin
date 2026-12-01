@@ -1555,6 +1555,7 @@ void do_mantra(CHAR *ch, char *arg, int cmd) {
 }
 
 #define FRENZY_STACK_HP_PCT   10  /* % of true max HP lost per stack (also the floor: MAX(2*wimpy, this% of true max)) */
+#define FRENZY_PEAK_HOLD_MOBACTS 3 /* Number of MOB_ACTs held at peak stacks before fatigue sets in. */
 
 /* SC_TRAPPER Frenzy fatigue. Ticks every MSG_MOBACT (PULSE_MOBILE,
  * ~10s -- NOT every combat round) while attached.
@@ -1562,8 +1563,8 @@ void do_mantra(CHAR *ch, char *arg, int cmd) {
  * ench->temp[0] = current stack count.
  * ench->temp[1] = phase: 0 = active (ramping toward, or holding at,
  *                 peak stacks); 1 = recovering.
- * ench->temp[2] = whether the one free MOB_ACT held at peak stacks
- *                 has already been spent.
+ * ench->temp[2] = how many of the FRENZY_PEAK_HOLD_MOBACTS held at peak
+ *                 stacks have already been spent.
  *
  * Each stack is a flat FRENZY_STACK_HP_PCT of *true* max HP (not
  * compounding), recomputed from the stack count each tick rather than
@@ -1611,11 +1612,13 @@ int frenzy_fatigue_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg
 
       printf_to_char(ch, "Your frenzy deepens. (stack %d)\n\r", ench->temp[0]);
     }
-    else if (ench->temp[2] == 0) {
-      /* One free MOB_ACT held at peak before fatigue sets in. */
-      ench->temp[2] = 1;
+    else if (ench->temp[2] < FRENZY_PEAK_HOLD_MOBACTS) {
+      /* Held at peak for FRENZY_PEAK_HOLD_MOBACTS MOB_ACTs before fatigue sets in. */
+      if (ench->temp[2] == 0) {
+        send_to_char("Your frenzy peaks!\n\r", ch);
+      }
 
-      send_to_char("Your frenzy peaks!\n\r", ch);
+      ench->temp[2]++;
     }
     else {
       /* Peak grace already spent; fatigue sets in. Hit bonuses and
@@ -1700,7 +1703,7 @@ void do_frenzy(CHAR *ch, char *argument, int cmd) {
     fatigue_ench.duration = -1;
     fatigue_ench.temp[0] = 0; /* stacks */
     fatigue_ench.temp[1] = 0; /* phase: 0 active, 1 recovering */
-    fatigue_ench.temp[2] = 0; /* peak grace consumed */
+    fatigue_ench.temp[2] = 0; /* MOB_ACTs held at peak so far */
     fatigue_ench.func = frenzy_fatigue_tick;
 
     ench_to_char(ch, &fatigue_ench, FALSE);
@@ -1891,6 +1894,9 @@ int trap_poison_dart(OBJ *dart, CHAR *ch, int cmd, char *arg)
   return FALSE;
 }
 
+#define TRAP_SNARE_DAM_MIN 100
+#define TRAP_SNARE_DAM_MAX 200
+
 int trap_binding_snare(OBJ *snare, CHAR *ch, int cmd, char *arg)
 {
   int snare_ench_duration = 0;
@@ -1921,6 +1927,19 @@ int trap_binding_snare(OBJ *snare, CHAR *ch, int cmd, char *arg)
       send_to_room(buf, CHAR_REAL_ROOM(victim));
       break;
     }
+
+    /* The snare also bites. Damage is never lethal: the Batter path keeps using the victim after signaling this
+       trap, and DAM_NO_BLOCK_NO_FLEE stops a wimpy NPC from fleeing the room out from under that same caller. */
+    int dam = number(TRAP_SNARE_DAM_MIN, TRAP_SNARE_DAM_MAX);
+    if (dam >= GET_HIT(victim)) dam = MAX(0, GET_HIT(victim) - 1);
+
+    if (dam > 0) {
+      sprintf(buf, "The snare's thread cinches tight, biting deep into %s!\n\r", GET_SHORT(victim));
+      send_to_room(buf, CHAR_REAL_ROOM(victim));
+
+      damage(victim, victim, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
+    }
+
     extract_obj(snare);
   }
   return FALSE;
@@ -2749,7 +2768,7 @@ void do_degenerate(CHAR *ch, char *arg, int cmd) {
   int hp_to_convert = MIN(MAX(GET_HIT(ch) - 10, 0), (GET_MAX_MANA(ch) - GET_MANA(ch)) / 2);
 
   GET_HIT(ch) -= hp_to_convert;
-  GET_MANA(ch) = MIN(GET_MANA(ch) + (hp_to_convert * 2), GET_MAX_MANA(ch));
+  GET_MANA(ch) = MIN(GET_MANA(ch) + (hp_to_convert), GET_MAX_MANA(ch));
 
   ench_to_char(ch, ench_get_from_global(0, ENCHANT_DEGENERATE), FALSE);
 }
