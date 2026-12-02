@@ -2034,6 +2034,16 @@ AMBUSH will allow you to surprise attack a mob doing extra damage.  This is
 similar to BACKSTAB. The chance of a successful AMBUSH depends on how well you
 learn it.  This skill will also be affected by the type of terrain you attempt
 to create an ambush in.
+
+See Also: AMBUSHER
+#
+AMBUSHER
+
+Subclass: Trapper: Level 2 (Nomad)
+
+A skilled Trapper is able to ambush a fighting target.
+
+See Also: AMBUSH
 #
 ASSAULT
 
@@ -2346,7 +2356,7 @@ Subclass Trapper: Level 4 (Nomad)
 Usage: trap snare
  
 The Trapper places a snare in the room.  It only triggers on NPCs. Every 10
-seconds, the chance it triggers is (Trapper level + 2 * WIS bonus)%.
+seconds, the chance it triggers is (Trapper level + 2 * DEX bonus)%.
  
 When it triggers, one of the following enchantments is applied at random for
 5 + WIS bonus rounds:
@@ -7347,7 +7357,7 @@ For help on each skill, just type HELP <name of skill>
  
 Level         Skill
   1           TRAP (direction and ward)
-  2           TRAP (poison)
+  2           TRAP (poison) + AMBUSHER
   3           BATTER
   4           TRAP (snare)
   5           FRENZY

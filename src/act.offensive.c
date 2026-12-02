@@ -679,7 +679,7 @@ void do_ambush(struct char_data *ch, char *arg, int cmd) {
     return;
   }
 
-  if (GET_OPPONENT(victim)) {
+  if (GET_OPPONENT(victim) && !check_subclass(ch, SC_TRAPPER, 2)) {
     send_to_char("You can't ambush a fighting person, they're too alert!\n\r", ch);
 
     return;

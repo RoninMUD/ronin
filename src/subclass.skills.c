@@ -1804,7 +1804,7 @@ static void do_trap_place_marker(struct char_data *ch, const char *type_name, in
   }
   else if (obj_vnum == TRAP_OBJ_VNUM_BINDING_SNARE) {
     /* used for trigger chance */
-    OBJ_VALUE(obj, 1) = GET_LEVEL(ch) + (2 * GET_WIS_BONUS(ch));
+    OBJ_VALUE(obj, 1) = GET_LEVEL(ch) + (2 * GET_DEX_BONUS(ch));
     /* used for number of rounds the ench lasts */
     OBJ_VALUE(obj, 2) = 5 + (GET_WIS_BONUS(ch));
   }
