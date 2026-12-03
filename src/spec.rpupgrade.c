@@ -860,6 +860,83 @@ static bool do_affect_purchase(CHAR *ch, OBJ *item, const char *affect_name, cha
 
 /*
 ** ========================================================================
+** Owner-only purchase (offer/buy path C)
+**
+** "offer upgrade <item> owner <payer> <amount> ..." adds the requester as
+** an owner of an item that already has owners, without changing anything
+** else about the item.  Same gate and flat fee as adding an owner through
+** a stat/effect purchase (check_owner_gate): every existing owner must be
+** online on the requester's connection, and it costs RP_NEW_OWNER_FEE_RP.
+**
+** It is a no-op (and free) if the requester is already an owner.  An item
+** with no owners yet is refused: claiming one would need the QUESTWEAR /
+** LIMITED tagging that apply_item_tags() does, and that should only
+** happen as part of a real upgrade purchase, not for free here.
+** ========================================================================
+*/
+
+static bool do_owner_purchase(CHAR *ch, OBJ *item, char *payer_arg, bool commit, char *result_buf)
+{
+  int i, owner_fee = 0, aqp_cost;
+  bool has_any_owners = FALSE, has_free_slot = FALSE;
+  struct rp_payer payers[RP_MAX_PAYERS];
+  int payer_count = 0;
+  char err_buf[MSL];
+
+  for (i = 0; i < MAX_OBJ_OWNER_ID; i++) {
+    if (item->ownerid[i] == GET_ID(ch)) {
+      sprintf(result_buf, "You're already an owner of $p -- nothing to do, and nothing was charged.");
+      return FALSE;
+    }
+
+    if (item->ownerid[i] > 0)
+      has_any_owners = TRUE;
+    else
+      has_free_slot = TRUE;
+  }
+
+  if (!has_any_owners) {
+    sprintf(result_buf, "$p has no owners yet -- buy an upgrade on it to claim it instead.");
+    return FALSE;
+  }
+
+  if (!has_free_slot) {
+    sprintf(result_buf, "$p already has the maximum of %d owners.", MAX_OBJ_OWNER_ID);
+    return FALSE;
+  }
+
+  if (!check_owner_gate(ch, item, &owner_fee, result_buf))
+    return FALSE;
+
+  aqp_cost = owner_fee;
+
+  /* Defensive: with owners present and the requester not among them, the
+     gate always charges the fee. Never let this path become free. */
+  if (aqp_cost <= 0)
+    aqp_cost = RP_NEW_OWNER_FEE_RP * RP_TO_AQP_RATIO;
+
+  if (!commit) {
+    sprintf(result_buf, "That's %d RP (%d AQP) to add %s as an owner of $p. Say buy with the same payers to confirm.",
+            aqp_cost / RP_TO_AQP_RATIO, aqp_cost, GET_NAME(ch));
+    return TRUE;
+  }
+
+  if (!collect_payers(ch, payer_arg, aqp_cost, payers, &payer_count, err_buf)) {
+    strcpy(result_buf, err_buf);
+    return FALSE;
+  }
+
+  charge_payers(payers, payer_count);
+  add_owner(item, ch);
+  log_purchase(ch, item, "ownership", "-", "added", payers, payer_count, aqp_cost, TRUE);
+  save_purchase_participants(ch, payers, payer_count);
+
+  sprintf(result_buf, "Done. You are now an owner of $p.");
+  return TRUE;
+}
+
+/*
+** ========================================================================
 ** Spec proc entry points
 ** ========================================================================
 */
@@ -874,13 +951,20 @@ static int rp_broker_upgrade(CHAR *broker, CHAR *ch, char *arg, bool commit)
   arg = one_argument(arg, what_name);
 
   if (!*item_name || !*what_name) {
-    act("$n tells you 'Try: offer upgrade <item> <stat/effect> [target] <payer> <amount> ...'", FALSE, broker, 0, ch, TO_VICT);
+    act("$n tells you 'Try: offer upgrade <item> <stat/effect> [target] <payer> <amount> ... or offer upgrade <item> owner <payer> <amount> ...'", FALSE, broker, 0, ch, TO_VICT);
     return TRUE;
   }
 
   item = get_obj_in_list_vis(ch, item_name, ch->carrying);
   if (!item) {
     act("$n tells you 'You don't seem to have that.'", FALSE, broker, 0, ch, TO_VICT);
+    return TRUE;
+  }
+
+  /* "owner" is an exact keyword (not an abbreviation) so it can never shadow a stat or effect. */
+  if (!str_cmp(what_name, "owner")) {
+    do_owner_purchase(ch, item, arg, commit, result_buf);
+    act(result_buf, FALSE, broker, item, ch, TO_VICT);
     return TRUE;
   }
 

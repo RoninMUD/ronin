@@ -125,7 +125,7 @@ void spell_cloud_confusion(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
     if ((temp_victim == ch) || IS_IMMORTAL(temp_victim)) continue;
     if (IS_NPC(temp_victim) && IS_NPC(ch) && (!IS_AFFECTED(temp_victim, AFF_CHARM) || (GET_MASTER(temp_victim) == ch))) continue;
     if (!IS_NPC(temp_victim) && !IS_NPC(ch) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) continue;
-    if (IS_NPC(temp_victim) && !IS_NPC(ch) && ((GET_MASTER(temp_victim) == ch) || (IS_AFFECTED(temp_victim, AFF_CHARM) && GET_MASTER(temp_victim) && !IS_NPC(GET_MASTER(temp_victim))))) continue;
+    if (is_group_charmed_follower(temp_victim, ch)) continue;
     if (aff_affected_by(temp_victim, SPELL_CLOUD_CONFUSION)) continue;
 
     print_spell_messages(temp_victim, SPELL_CLOUD_CONFUSION);
@@ -470,8 +470,8 @@ void cast_meteor(ubyte level, CHAR *ch, char *arg, int type, CHAR *victim, OBJ *
 void spell_meteor(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!spell_check_cast_ok(ch, victim, NO_CAST_SAFE_ROOM | NO_CAST_OTHER_PC_NOKILL_FLAG_ON)) return;
 
-  /* Archmage SC1: Meteor - (50-60) + (5 * INT mod) damage + DAMROLL/4 */
-  int meteor_dmg = (MAX(1, GET_DAMROLL(ch))/4) + (GET_INT_BONUS(ch) * 5) + number(50, 60);
+  /* Archmage SC1 - Meteor: (20-50) + DAMROLL */
+  int meteor_dmg = number(20, 50) + (MAX(1, GET_DAMROLL(ch)));
 
   damage_spell(ch, victim, SPELL_METEOR, level, meteor_dmg, DAM_MAGICAL, SAVING_NONE);
 }
@@ -502,8 +502,8 @@ void twinspell_splash(CHAR *ch, CHAR *victim, int spell, int level, int base_dmg
 
     if (!opp || IS_IMMORTAL(opp)) continue;
 
-    /* Never splash the caster's own charmed followers. */
-    if (IS_NPC(temp_ch) && IS_AFFECTED(temp_ch, AFF_CHARM) && GET_MASTER(temp_ch) && SAME_GROUP(GET_MASTER(temp_ch), ch)) continue;
+    /* Never splash the caster's (or group's) charmed followers. */
+    if (is_group_charmed_follower(temp_ch, ch)) continue;
 
     if (IS_NPC(temp_ch)) {
       /* An NPC is a valid twin if it is fighting the caster or any other player. */
@@ -985,18 +985,18 @@ int familiar_enchantment(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *ar
     return FALSE;
   }
 
-  if (cmd == MSG_ROUND) {
-    CHAR *opp = GET_OPPONENT(ch);
+  if (cmd == MSG_VIOLENCE) {
+    CHAR *opp = signaler;
 
-    if (!opp || !SAME_ROOM(ch, opp)) return FALSE;
+    if (!opp || (opp == ch) || !SAME_ROOM(ch, opp)) return FALSE;
 
     switch (ench->temp[0]) {
       case FAMILIAR_SWORD: {
-        int sword_dmg = MAX(1, GET_DAMROLL(ch));
+        int sword_dmg = MAX(1, ench->temp[1]);
 
         /* Messages first: if the hit kills, opp is gone and $N would print literally. */
-        act("An ethereal sword slices across $N in a flashing arc!", FALSE, ch, 0, opp, TO_NOTVICT);
-        act("An ethereal sword slices across you in a flashing arc!", FALSE, ch, 0, opp, TO_VICT);
+        act("$n's ethereal sword slices across $N in a flashing arc!", FALSE, ch, 0, opp, TO_NOTVICT);
+        act("$n's ethereal sword slices across you in a flashing arc!", FALSE, ch, 0, opp, TO_VICT);
         act("You send an ethereal sword slicing across $N in a flashing arc!", FALSE, ch, 0, opp, TO_CHAR);
 
         damage(ch, opp, sword_dmg, TYPE_UNDEFINED, DAM_MAGICAL);
@@ -1004,31 +1004,39 @@ int familiar_enchantment(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *ar
       }
 
       case FAMILIAR_HOMUNCULUS: {
-        int spec_chance = number(5, MAX(5, GET_WIS_BONUS(ch)));
-        if (!chance(spec_chance)) return FALSE;
-
-        int mana_restore = number(5,20);
+        int mana_restore = number(5, 20);
+        int enchanter_restore = number(1, 3);
         int pilfer_damage = 50 * (GET_INT_BONUS(ch) + 5);
 
-        act("A tiny homunculus darts up $N's back and plucks a glowing mote from $S aura, cackling shrilly!", FALSE, ch, 0, opp, TO_NOTVICT);
-        act("A tiny homunculus darts up your back and plucks a glowing mote from your aura, cackling shrilly!", FALSE, ch, 0, opp, TO_VICT);
-        act("Your homunculus darts up $N's back and plucks a glowing mote from $S aura, cackling shrilly!", FALSE, ch, 0, opp, TO_CHAR);
+        act("$n's tiny homunculus darts up $N's back and plucks a glowing mote from $S aura!", FALSE, ch, 0, opp, TO_NOTVICT);
+        act("$n's tiny homunculus darts up your back and plucks a glowing mote from your aura!", FALSE, ch, 0, opp, TO_VICT);
+        act("Your homunculus darts up $N's back and plucks a glowing mote from $S aura!", FALSE, ch, 0, opp, TO_CHAR);
 
-        /* Restore mana to the group (SAME_GROUP is TRUE for ch itself). */
-        for (CHAR *room_ch = ROOM_PEOPLE(CHAR_REAL_ROOM(ch)); room_ch; room_ch = room_ch->next_in_room) {
-          if (IS_NPC(room_ch) || !IS_MORTAL(room_ch) || !SAME_GROUP(ch, room_ch)) continue;
+        int spec_chance = number(5, MAX(5, 5 + GET_WIS_BONUS(ch))); /* Chance for group mana restore */
 
-          int mana_gain = MIN(GET_MAX_MANA(room_ch) - GET_MANA(room_ch), mana_restore);
-
-          if (mana_gain > 0) {
-            GET_MANA(room_ch) += mana_gain;
-
-            send_to_char("The homunculus flicks the stolen mote into the air; it bursts over you, restoring some mana.\n\r", room_ch);
+        if (!chance(spec_chance)) {
+          int master_gain = MIN(GET_MAX_MANA(ch) - GET_MANA(ch), enchanter_restore);
+          if (master_gain > 0) {
+          GET_MANA(ch) += master_gain;
+          send_to_char("The homunculus squirts a mote of stolen energy into your aura, restoring some mana.\n\r", ch);
           }
         }
+        else {
+          /* Restore mana to the caster's group (SAME_GROUP is TRUE for ch itself). */
+          for (CHAR *room_ch = ROOM_PEOPLE(CHAR_REAL_ROOM(ch)); room_ch; room_ch = room_ch->next_in_room) {
+            if (IS_NPC(room_ch) || !IS_MORTAL(room_ch) || !SAME_GROUP(ch, room_ch)) continue;
 
-        /* Damage last, so a kill can't affect anything above. */
-        damage(ch, opp, pilfer_damage, TYPE_UNDEFINED, DAM_MAGICAL);
+            int mana_gain = MIN(GET_MAX_MANA(room_ch) - GET_MANA(room_ch), mana_restore);
+
+            if (mana_gain > 0) {
+              GET_MANA(room_ch) += mana_gain;
+
+              send_to_char("The homunculus cackles shrilly and flicks the stolen mote into the air; it bursts over you, restoring some mana.\n\r", room_ch);
+            }
+          }
+          /* Damage last, so a kill can't affect anything above. */
+          damage(ch, opp, pilfer_damage, TYPE_UNDEFINED, DAM_MAGICAL);
+        }
         break;
       }
     }
@@ -1124,7 +1132,7 @@ void spell_familiar(ubyte level, CHAR *ch, char *arg, CHAR *victim, OBJ *obj) {
 
   if (fam) {
     fam->temp[0] = familiar_type;
-    fam->temp[1] = (familiar_type == FAMILIAR_SENTINEL) ? sentinel_hp : 0;
+    fam->temp[1] = (familiar_type == FAMILIAR_SWORD) ? MAX(1, GET_DAMROLL(ch)) : ((familiar_type == FAMILIAR_SENTINEL) ? sentinel_hp : 0);
   }
 
   familiar_summon_message(ch, familiar_type);
@@ -1240,7 +1248,9 @@ int corrosive_slime_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *ar
   if (dam > 0) {
     act("Corrosive slime eats away at $n.", FALSE, ch, 0, 0, TO_ROOM);
     act("The corrosive slime eats away at you!", FALSE, ch, 0, 0, TO_CHAR);
-    damage(ch, ch, dam, TYPE_UNDEFINED, DAM_POISON);
+    /* Self-damage: damage() only starts fights and changes position when victim != ch, so this
+       can't consume position-based effects (pummel etc.). The clamp above means it can't kill. */
+    damage(ch, ch, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
   }
 
   return FALSE;
@@ -1259,9 +1269,11 @@ static void apply_corrosive_slime(CHAR *victim, int per_stack) {
     return;
   }
 
+  /* Reapplying adds a stack and keeps the higher per-stack damage of the existing and
+     new slime. The duration is deliberately left alone. */
   int stacks = MIN(slime->temp[0] + 1, SLIME_MAX_STACKS);
   slime->temp[0] = stacks;
-  slime->temp[1] = per_stack;
+  slime->temp[1] = MAX(slime->temp[1], per_stack);
 }
 
 /* One ending for every case (expiry, orphaned, dismissed, destroyed).
@@ -1302,32 +1314,41 @@ int greater_elemental_spec(CHAR *mob, CHAR *signaler, int cmd, char *arg) {
     return TRUE;
   }
 
-  if (cmd != MSG_ROUND) return FALSE;
+  if ((cmd != MSG_ROUND) && (cmd != MSG_VIOLENCE)) return FALSE;
 
   ENCH *ench = ench_get_from_char(mob, ENCH_NAME_GREATER_ELEMENTAL, 0);
   CHAR *master = mob->master;
 
-  /* Expired (temp[0] counts down rounds), or orphaned (master died / quit / charm broken). */
-  if (!ench || !master || !IS_AFFECTED(mob, AFF_CHARM) || (--ench->temp[0] <= 0)) {
-    elemental_end(mob, FALSE);
-    return FALSE;
-  }
-
-  /* temp[1] counts down rounds spent fighting without the master in the room; only matters while in combat. */
-  if (mob->specials.fighting) {
-    if (SAME_ROOM(mob, master)) {
-      ench->temp[1] = 5;   /* reset to 5 rounds if master is present */
-    }
-    else if (--ench->temp[1] <= 0) {
+  /* Round bookkeeping: expiry, orphan check, and master-absence countdown.
+     Stays on MSG_ROUND so duration ticks every round, in or out of combat. */
+  if (cmd == MSG_ROUND) {
+    /* Expired (temp[0] counts down rounds), or orphaned (master died / quit / charm broken). */
+    if (!ench || !master || !IS_AFFECTED(mob, AFF_CHARM) || (--ench->temp[0] <= 0)) {
       elemental_end(mob, FALSE);
       return FALSE;
     }
+
+    /* temp[1] counts down rounds spent fighting without the master in the room; only matters while in combat. */
+    if (mob->specials.fighting) {
+      if (SAME_ROOM(mob, master)) {
+        ench->temp[1] = 5;   /* reset to 5 rounds if master is present */
+      }
+      else if (--ench->temp[1] <= 0) {
+        elemental_end(mob, FALSE);
+        return FALSE;
+      }
+    }
+
+    return FALSE;
   }
 
-  /* Supplement only: no free hits unless the elemental itself is in combat. NPC targets only. */
-  CHAR *opp = GET_OPPONENT(mob);
+  /* MSG_VIOLENCE: fires immediately before the elemental's own melee hit in perform_violence(),
+     so the form-specific extras are ordered with its combat turn rather than at the start of the round.
+     Supplement only: no free hits unless the elemental itself is in combat. NPC targets only.
+     signaler is the elemental's opponent. */
+  CHAR *opp = signaler;
 
-  if (!opp || !SAME_ROOM(mob, opp) || !IS_NPC(opp)) return FALSE;
+  if (!ench || !master || !opp || (opp == mob) || !SAME_ROOM(mob, opp) || !IS_NPC(opp)) return FALSE;
 
   switch (V_MOB(mob)) {
     case GREATER_ELEMENTAL_SLIME:
@@ -1417,7 +1438,17 @@ void spell_greater_elemental(ubyte level, CHAR *ch, char *arg, CHAR *victim, OBJ
         old->temp[1] = 5;   /* reset the combat-without-master counter */
       }
 
-      act("Your elemental surges with renewed power.", FALSE, ch, 0, 0, TO_CHAR);
+      if (CHAR_REAL_ROOM(existing) != CHAR_REAL_ROOM(ch)) {
+        act("$n is yanked away along a glowing tether.", FALSE, existing, 0, 0, TO_ROOM);
+        char_from_room(existing);
+        char_to_room(existing, CHAR_REAL_ROOM(ch));
+        act("$n arrives, drawn along $N's tether.", FALSE, existing, 0, ch, TO_NOTVICT);
+        act("Your elemental surges with renewed power as a glowing tether draws $N to your side.", FALSE, ch, 0, existing, TO_CHAR);
+      }
+      else {
+        act("Your elemental surges with renewed power.", FALSE, ch, 0, 0, TO_CHAR);
+      }
+
       return;
     }
 
@@ -1431,6 +1462,12 @@ void spell_greater_elemental(ubyte level, CHAR *ch, char *arg, CHAR *victim, OBJ
     send_to_char("The elemental plane doesn't answer. Poke an immortal.\n\r", ch);
     return;
   }
+
+  char buf[MIL];
+
+  snprintf(buf, sizeof(buf), "%s's %s", GET_NAME(ch), GET_SHORT(elem));
+  free(elem->player.short_descr);
+  elem->player.short_descr = str_dup(buf);
 
   char_to_room(elem, CHAR_REAL_ROOM(ch));
   add_follower(elem, ch);
@@ -1516,7 +1553,7 @@ void spell_disrupt_sanct(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!spell_check_cast_ok(ch, victim, NO_CAST_SAFE_ROOM | NO_CAST_OTHER_PC_NOKILL_FLAG_ON)) return;
 
   if (!ench_enchanted_by(victim, ENCH_NAME_DISRUPT_SANCT, 0) && IS_AFFECTED(victim, AFF_SANCTUARY)) {
-    const int duration = 10 + GET_WIS_BONUS(ch);
+    const int duration = 20 + GET_WIS_BONUS(ch);
 
     print_spell_messages(victim, SPELL_DISRUPT_SANCT);
 
@@ -1846,6 +1883,7 @@ void spell_tremor(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
     next_vict = temp_vict->next_in_room;
 
     if ((temp_vict == ch) || IS_IMMORTAL(temp_vict) || (IS_NPC(ch) && IS_NPC(temp_vict))) continue;
+    if (is_group_charmed_follower(temp_vict, ch)) continue;
 
     if (IS_NPC(temp_vict) || ROOM_CHAOTIC(CHAR_REAL_ROOM(temp_vict))) {
       damage(ch, temp_vict, 400, TYPE_UNDEFINED, DAM_MAGICAL);

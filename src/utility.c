@@ -956,14 +956,14 @@ bool breakthrough(CHAR *ch, CHAR *victim, int skill_spell, int breakthrough_type
   check = number(1, 100) <= check;
 
   /* Cunning */
-  if (!check && IS_SET(GET_TOGGLES(ch), TOG_CUNNING) && (GET_MANA(ch) >= 10) &&
+  if (!check && IS_SET(GET_TOGGLES(ch), TOG_CUNNING) && (GET_MANA(ch) >= 20) &&
     (IS_MORTAL(ch) && (GET_CLASS(ch) == CLASS_THIEF) && (GET_LEVEL(ch) >= 50)) &&
     ((skill_spell == SKILL_BACKSTAB) || (skill_spell == SKILL_CIRCLE))) {
     act("$n's weapon flashes with brilliant energy as $e bores through $N's protective shield.", FALSE, ch, 0, victim, TO_NOTVICT);
     act("$n's weapon gleams with azure light as $e pierces through your protective shield.", FALSE, ch, 0, victim, TO_VICT);
     act("Your weapon is briefly sheathed in energy as you slice through $N's protective shield.", FALSE, ch, 0, victim, TO_CHAR);
 
-    GET_MANA(ch) -= 10;
+    GET_MANA(ch) -= 20;
 
     return TRUE;
   }
@@ -1969,6 +1969,19 @@ bool SAME_GROUP_EX(CHAR *ch1, CHAR *ch2, bool ignore_aff_group) {
 
 bool SAME_GROUP(CHAR *ch1, CHAR *ch2) {
   return SAME_GROUP_EX(ch1, ch2, FALSE);
+}
+
+/**
+ * @brief Is victim a charmed NPC (Greater Elemental, animated dead, Charm Person, bought pet, etc.) whose master is
+ * a player in ch's group (including ch)? Indiscriminate AoE abilities use this to skip such followers so that using
+ * them does not interfere with subclass pets. A charmed follower of someone outside ch's group is NOT matched.
+ */
+bool is_group_charmed_follower(CHAR *victim, CHAR *ch) {
+  if (!victim || !ch || !IS_NPC(victim) || !IS_AFFECTED(victim, AFF_CHARM)) return FALSE;
+
+  CHAR *master = GET_MASTER(victim);
+
+  return (master && !IS_NPC(master) && SAME_GROUP(master, ch));
 }
 
 

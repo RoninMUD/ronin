@@ -34,6 +34,10 @@
 #include "char_spec.h"
 #include "aff_ench.h"
 
+/* Defiler SC5: Bathed in Blood - percent of incoming damage prevented per stack of blood in the room, up to a maximum. */
+#define BLOOD_DAMAGE_REDUCTION_PCT_PER_STACK 5
+#define BLOOD_DAMAGE_REDUCTION_MAX_PCT 30
+
 /* Structures */
 
 CHAR *combat_list = 0;      /* head of l-list of fighting chars */
@@ -2047,7 +2051,7 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   int reflect = 0, max_reflect = 0;
 
   /* Juggernaut */
-  if ((reflect <= 0) && IS_WEAPON_ATTACK(attack_type) && IS_MORTAL(victim) && check_subclass(victim, SC_WARLORD, 4) && EQ(victim, WEAR_BODY) && chance(20 + (GET_DEX_APP(victim) / 2))) {
+  if ((reflect <= 0) && IS_WEAPON_ATTACK(attack_type) && IS_MORTAL(victim) && check_subclass(victim, SC_WARLORD, 4) && EQ(victim, WEAR_BODY) && chance(20 + (GET_DEX_BONUS(victim)))) {
     reflect = MIN(MAX(0, (-calc_ac(victim) + 100) / 4), 100);
 
     act("$n is cut by the jagged spikes protruding from your armor.", FALSE, ch, 0, victim, TO_VICT);
@@ -2206,6 +2210,13 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
     if (mult < 0.0) mult = 0.0; //guardrail
 
     dmg = lround(dmg * mult);
+  }
+
+  /* Defiler SC5: Bathed in Blood - 5% damage reduction per stack of blood in the room, to a maximum of 30%. */
+  if ((dmg > 0) && IS_MORTAL(victim) && check_subclass(victim, SC_DEFILER, 5) && (CHAR_REAL_ROOM(victim) != NOWHERE) && (ROOM_BLOOD(CHAR_REAL_ROOM(victim)) > 0)) {
+    int blood_reduction_pct = MIN(BLOOD_DAMAGE_REDUCTION_PCT_PER_STACK * ROOM_BLOOD(CHAR_REAL_ROOM(victim)), BLOOD_DAMAGE_REDUCTION_MAX_PCT);
+
+    dmg = lround(dmg * (1.0 - (blood_reduction_pct / 100.0)));
   }
 
   /* Limit total damage. */
@@ -3014,7 +3025,7 @@ int try_hit(CHAR *attacker, CHAR *defender) {
     }
   }
   /* Nomads get up to 40% chance to crit with all hits that are successes
-   * Ranger gets additional 20% between Awareness and Berserk */
+   * Ranger gets additional 10% from Berserk */
   int critical_chance = 20;
   if(GET_CLASS(attacker) == CLASS_NOMAD && IS_MORTAL(attacker) && (success == HIT_SUCCESS)) {
 	
@@ -3317,6 +3328,66 @@ int try_avoidance(CHAR *attacker, CHAR *defender) {
 }
 
 
+/* Warlord SC2: Shield Bash */
+#define SHIELD_BASH_MAX_ARMOR        30 /* Cap on the shield's armor value (value0) used to calculate damage. */
+#define SHIELD_BASH_PROC_CHANCE      50 /* Base % chance to bash; the Warlord's DEX bonus is added to this. */
+#define SHIELD_BASH_KNOCKDOWN_CHANCE 33 /* % chance that a bash which is allowed to knock down actually does. */
+
+/**
+ * Warlord SC2: Shield Bash - Strikes victim with the Warlord's equipped shield for (shield armor value, capped) *
+ * (5 + (STR bonus / 2)) damage, and optionally has a chance to knock them down (stacking position like punch does).
+ *
+ * The bash is triggered by a successful parry (victim is the attacker), or, when the Warlord is not tanking the
+ * target, by a successful punch (damage only; punch already knocks the target down itself).
+ *
+ * Damage is deliberately allowed to kill. Callers must treat ch and victim as possibly dead afterwards (dead chars are
+ * only freed at the end of the pulse, but their strings are already released, so never act() with them).
+ *
+ * @return TRUE if the bash happened, FALSE if it did not trigger.
+ */
+bool warlord_shield_bash(CHAR *ch, CHAR *victim, bool allow_knockdown) {
+  if (!ch || !victim || (ch == victim) || !IS_MORTAL(ch) || !check_subclass(ch, SC_WARLORD, 2)) return FALSE;
+  if (!IS_ALIVE(ch) || !IS_ALIVE(victim) || !SAME_ROOM(ch, victim)) return FALSE;
+
+  OBJ *shield = EQ(ch, WEAR_SHIELD);
+
+  if (!shield || (OBJ_TYPE(shield) != ITEM_ARMOR)) return FALSE;
+
+  int armor = MIN(OBJ_VALUE(shield, 0), SHIELD_BASH_MAX_ARMOR);
+
+  if (armor <= 0) return FALSE;
+
+  if (!chance(SHIELD_BASH_PROC_CHANCE + GET_DEX_BONUS(ch))) return FALSE;
+
+  /* Invulnerability can stop the bash, the same as a regular bash. */
+  if (!breakthrough(ch, victim, SKILL_BASH, BT_INVUL)) return FALSE;
+
+  int dmg = armor * (5 + (GET_STR_BONUS(ch) / 2));
+
+  act("You slam $p into $N with crushing force!", FALSE, ch, shield, victim, TO_CHAR);
+  act("$n slams $p into you with crushing force!", FALSE, ch, shield, victim, TO_VICT);
+  act("$n slams $p into $N with crushing force!", FALSE, ch, shield, victim, TO_NOTVICT);
+
+  /* Decide the knockdown (and stack its position) before the damage, like punch, since damage can change position. */
+  bool knockdown = allow_knockdown && !IS_IMMUNE2(victim, IMMUNE2_BASH) && chance(SHIELD_BASH_KNOCKDOWN_CHANCE);
+  int set_pos = knockdown ? stack_position(victim, POSITION_SITTING) : GET_POS(victim);
+
+  damage(ch, victim, dmg, TYPE_UNDEFINED, DAM_PHYSICAL);
+
+  /* Only ever lower the position, in case the damage itself already left the victim worse off than set_pos. */
+  if (knockdown && IS_ALIVE(victim) && SAME_ROOM(ch, victim) && !IS_IMPLEMENTOR(victim) && (set_pos < GET_POS(victim))) {
+    GET_POS(victim) = set_pos;
+
+    act("The blow sends $N sprawling!", FALSE, ch, 0, victim, TO_CHAR);
+    act("The blow sends you sprawling!", FALSE, ch, 0, victim, TO_VICT);
+    act("The blow sends $N sprawling!", FALSE, ch, 0, victim, TO_NOTVICT);
+
+    skill_wait_victim(victim, SKILL_BASH, CHAOSMODE ? number(1, 2) : 2);
+  }
+
+  return TRUE;
+}
+
 /* Returns TRUE if the hit succeeded, or FALSE if it was avoided or otherwise missed. */
 bool perform_hit(CHAR *attacker, CHAR *defender, int type, int hit_num) {
   if (DISPOSED(defender)) return FALSE;
@@ -3368,6 +3439,13 @@ bool perform_hit(CHAR *attacker, CHAR *defender, int type, int hit_num) {
 
       /* If the hit was avoided, return the appropriate result. */
       if (hit_avoided) {
+        /* Warlord SC2: Shield Bash - A successful parry may turn into a shield bash against the attacker. The attacker
+           is attacking the Warlord, so the Warlord is by definition tanking it here. */
+        if ((avoidance_skill == SKILL_PARRY) && IS_MORTAL(defender) && warlord_shield_bash(defender, attacker, TRUE)) {
+          /* The bash can kill the attacker; if they are gone, don't continue with any further attacks. */
+          if (!SAME_ROOM(attacker, defender)) return FALSE;
+        }
+
         /* Combat Zen */
         if (IS_MORTAL(attacker) && check_subclass(attacker, SC_RONIN, 3)) {
           return TRUE; // Override avoidance result to continue with further attacks.

@@ -276,9 +276,9 @@ int point_update_move(CHAR *ch) {
   return move_gain(ch);
 }
 
-/* Archmage SC1: War Caster - In combat, adds (10 + WIS mod) mana regen per SC level to both the regen and the combat
+/* Archmage SC1: Arcane Surge - In combat, adds (10 + WIS mod) mana regen per SC level to both the regen and the combat
  * regen cap. Never applies out of combat. */
-static int war_caster_bonus(CHAR *ch) {
+static int arcane_surge_bonus(CHAR *ch) {
   if (!ch || !IS_MORTAL(ch) || !check_subclass(ch, SC_ARCHMAGE, 1)) return 0;
 
   if (!GET_OPPONENT(ch) || !SAME_ROOM(ch, GET_OPPONENT(ch))) return 0;
@@ -524,16 +524,8 @@ int mana_gain(CHAR *ch) {
 
     gain += spell_regen(ch, MANA_REGEN);
 
-    if (IS_MORTAL(ch)) {
-      ENCH *fam = ench_get_from_char(ch, ENCH_NAME_FAMILIAR, 0);
-
-      if (fam && (fam->temp[0] == 2)) {
-        gain += 25;
-      }
-    }
-
-    /* Archmage SC1: War Caster - In-combat mana regen. */
-    gain += war_caster_bonus(ch);
+    /* Archmage SC1: Arcane Surge - In-combat mana regen. */
+    gain += arcane_surge_bonus(ch);
 
     /* Inner Peace */
     if (IS_MORTAL(ch) && check_subclass(ch, SC_MYSTIC, 2)) {
@@ -549,15 +541,6 @@ int mana_gain(CHAR *ch) {
       /* Limit mana regen in combat. */
       if (IS_MORTAL(ch) && GET_OPPONENT(ch) && SAME_ROOM(ch, GET_OPPONENT(ch))) {
         int mana_regen_cap = 75;
-        int familiar_regen_bonus = 0;
-
-        if (IS_MORTAL(ch)) {
-          ENCH *fam = ench_get_from_char(ch, ENCH_NAME_FAMILIAR, 0);
-
-          if (fam && (fam->temp[0] == 2)) {
-            familiar_regen_bonus = 25;
-          }
-        }
 
         switch (GET_CLASS(ch)) {
           case CLASS_MAGIC_USER:
@@ -596,10 +579,8 @@ int mana_gain(CHAR *ch) {
           mana_regen_cap += 10 + inner_peace_bonus;
         }
 
-        mana_regen_cap += familiar_regen_bonus;
-
-        /* Archmage SC1: War Caster */
-        mana_regen_cap += war_caster_bonus(ch);
+        /* Archmage SC1: Arcane Surge */
+        mana_regen_cap += arcane_surge_bonus(ch);
 
         // Prestige Perk 24
         if (GET_PRESTIGE_PERK(ch) >= 24) {
@@ -817,11 +798,6 @@ int hit_gain(CHAR *ch) {
     /* Druid SC3: Wall of Thorns - Increases regeneration by 1/3rd when sitting, resting, or sleeping. */
     if (!GET_OPPONENT(ch) && (GET_POS(ch) <= POSITION_SITTING) && (GET_POS(ch) >= POSITION_SLEEPING) && get_obj_room(WALL_THORNS, CHAR_VIRTUAL_ROOM(ch))) {
       gain *= 1.3333;
-    }
-
-    /* Druid SC1: Degenerate - 1/4 hit point regen for 5 ticks after using Degenerate. */
-    if ((ench_enchanted_by(ch, 0, ENCHANT_DEGENERATE) && (ench_duration(ch, 0, ENCHANT_DEGENERATE) >= 15))) {
-      gain /= 4;
     }
 
     /* Dark Pact - Bypasses hunger-based regen. */

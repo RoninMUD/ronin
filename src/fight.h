@@ -48,6 +48,7 @@ int calc_position_damage(int position, int dam);
 int calc_hit_damage(CHAR *ch, CHAR *victim, OBJ *weapon, int bonus, int mode);
 
 int stack_position(CHAR *ch, int target_position);
+bool warlord_shield_bash(CHAR *ch, CHAR *victim, bool allow_knockdown);
 
 int try_hit(CHAR *ch, CHAR *victim);
 bool perform_hit(CHAR *attacker, CHAR *defender, int type, int hit_num);

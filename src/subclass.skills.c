@@ -1085,7 +1085,8 @@ void do_zeal(CHAR *ch, char *arg, int cmd) {
     if (IS_IMMORTAL(temp_victim) ||
         (temp_victim == ch) ||
         (IS_NPC(temp_victim) && (GET_RIDER(temp_victim) == ch)) ||
-        (IS_MORTAL(temp_victim) && (!ROOM_CHAOTIC(CHAR_REAL_ROOM(temp_victim)) || GET_OPPONENT(temp_victim)))) continue;
+        (IS_MORTAL(temp_victim) && (!ROOM_CHAOTIC(CHAR_REAL_ROOM(temp_victim)) || GET_OPPONENT(temp_victim))) ||
+        is_group_charmed_follower(temp_victim, ch)) continue;
 
     hit(ch, temp_victim, SKILL_ZEAL);
 
@@ -1554,7 +1555,22 @@ void do_mantra(CHAR *ch, char *arg, int cmd) {
   skill_wait_user(ch, SKILL_MANTRA, 1);
 }
 
-#define FRENZY_STACK_HP_PCT   10  /* % of true max HP lost per stack (also the floor: MAX(2*wimpy, this% of true max)) */
+#define FRENZY_FLOOR_HP_PCT   10  /* Frenzy never drains below MAX(2*wimpy, this% of true max). */
+#define FRENZY_MAX_STACKS     10  /* Hard cap on stacks (wimpy or an explicit argument can lower it). */
+#define FRENZY_PEAK_HOLD_MOBACTS 3 /* Number of MOB_ACTs held at peak stacks before fatigue sets in. */
+
+/* SC_TRAPPER Frenzy: % of true max HP drained per stack, indexed by CON - 18
+ * (CON 18 or lower uses the first entry, CON 25 or higher the last). At 10
+ * stacks the total drain is 80% down to 30%. */
+static const double frenzy_stack_pct_by_con[] = { 8.0, 7.3, 6.6, 5.9, 5.2, 4.5, 3.8, 3.0 };
+
+static double frenzy_stack_pct(CHAR *ch) {
+  int idx = GET_CON(ch) - 18;
+
+  idx = MAX(0, MIN(idx, 7));
+
+  return frenzy_stack_pct_by_con[idx];
+}
 
 /* SC_TRAPPER Frenzy fatigue. Ticks every MSG_MOBACT (PULSE_MOBILE,
  * ~10s -- NOT every combat round) while attached.
@@ -1562,14 +1578,22 @@ void do_mantra(CHAR *ch, char *arg, int cmd) {
  * ench->temp[0] = current stack count.
  * ench->temp[1] = phase: 0 = active (ramping toward, or holding at,
  *                 peak stacks); 1 = recovering.
- * ench->temp[2] = whether the one free MOB_ACT held at peak stacks
- *                 has already been spent.
+ * ench->temp[2] = how many of the FRENZY_PEAK_HOLD_MOBACTS held at peak
+ *                 stacks have already been spent.
+ * ench->temp[3] = stack limit the player asked for ("frenzy <n>"), or 0
+ *                 for no limit beyond the normal cap.
  *
- * Each stack is a flat FRENZY_STACK_HP_PCT of *true* max HP (not
- * compounding), recomputed from the stack count each tick rather than
- * accumulated, so there's no drift. The cap on stacks is recalculated
- * fresh every tick as MAX(2 *GET_WIMPY(ch), true_max * PCT / 100) -- a
- * player who sets a higher Wimpy caps out at fewer stacks.
+ * Each stack is a flat frenzy_stack_pct() of *true* max HP (not
+ * compounding; 8% down to 3% depending on CON), recomputed from the stack
+ * count each tick rather than accumulated, so there's no drift. The cap
+ * on stacks is recalculated fresh every tick as MIN(FRENZY_MAX_STACKS,
+ * (true_max - floor) / step), where floor is MAX(2 * GET_WIMPY(ch),
+ * FRENZY_FLOOR_HP_PCT% of true_max) -- a player who sets a higher Wimpy
+ * caps out at fewer stacks -- and is further limited by temp[3] if set.
+ *
+ * The HP drain only applies while the frenzy is active (phase 0). As soon
+ * as the recovery phase begins (peak spent, or called off early) max HP
+ * is fully restored; the stacks still bleed off to run out the lockout.
  *
  * duration is -1 on this enchantment, so enchantment_special()'s
  * default auto-decrement/auto-remove never touches it (see
@@ -1600,9 +1624,11 @@ int frenzy_fatigue_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg
   if (!ench || !ch) return FALSE;
 
   int true_max = GET_MAX_HIT_POINTS(ch);
-  int step = MAX(1, (true_max * FRENZY_STACK_HP_PCT) / 100);
-  int floor_hp = MAX(2 * GET_WIMPY(ch), (true_max * FRENZY_STACK_HP_PCT) / 100);
-  int max_stacks = MAX(0, (true_max - floor_hp) / step);
+  int step = MAX(1, (int)(true_max * frenzy_stack_pct(ch) / 100.0));
+  int floor_hp = MAX(2 * GET_WIMPY(ch), (true_max * FRENZY_FLOOR_HP_PCT) / 100);
+  int max_stacks = MIN(FRENZY_MAX_STACKS, MAX(0, (true_max - floor_hp) / step));
+
+  if (ench->temp[3] > 0) max_stacks = MIN(max_stacks, ench->temp[3]);
 
   if (ench->temp[1] == 0) {
     /* Active: ramping toward, or holding at, peak stacks. */
@@ -1610,12 +1636,23 @@ int frenzy_fatigue_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg
       ench->temp[0]++;
 
       printf_to_char(ch, "Your frenzy deepens. (stack %d)\n\r", ench->temp[0]);
-    }
-    else if (ench->temp[2] == 0) {
-      /* One free MOB_ACT held at peak before fatigue sets in. */
-      ench->temp[2] = 1;
 
-      send_to_char("Your frenzy peaks!\n\r", ch);
+      /* Reaching the final stack is the peak, and that MOB_ACT counts as the first hold. */
+      if (ench->temp[0] >= max_stacks) {
+        send_to_char("Your frenzy peaks!\n\r", ch);
+
+        ench->temp[2] = 1;
+      }
+    }
+    else if (ench->temp[2] < FRENZY_PEAK_HOLD_MOBACTS) {
+      /* Held at peak for FRENZY_PEAK_HOLD_MOBACTS MOB_ACTs (counting the one that reached it)
+       * before fatigue sets in. Also catches a peak reached without ramping, such as when
+       * the stack cap drops (wimpy change) to at or below the current stacks. */
+      if (ench->temp[2] == 0) {
+        send_to_char("Your frenzy peaks!\n\r", ch);
+      }
+
+      ench->temp[2]++;
     }
     else {
       /* Peak grace already spent; fatigue sets in. Hit bonuses and
@@ -1629,18 +1666,19 @@ int frenzy_fatigue_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg
       act("$n's frenzy breaks, leaving $m exhausted.", TRUE, ch, 0, 0, TO_ROOM);
     }
 
-    ch->specials.frenzy_fatigue = ench->temp[0] * step;
+    /* The drain only applies while active. If fatigue just set in above,
+     * temp[1] is now 1 and max HP is restored right away. */
+    ch->specials.frenzy_fatigue = (ench->temp[1] == 0) ? (ench->temp[0] * step) : 0;
     GET_HIT(ch) = MIN(GET_HIT(ch), GET_MAX_HIT(ch));
   }
   else {
-    /* Recovering: stacks (and the HP debuff) bleed off at the same
-     * one-per-MOB_ACT pace they built up at -- at max stacks, that
-     * means you're only actively frenzying half the time you're
-     * "locked in," the other half spent recovering. */
+    /* Recovering: max HP is already fully restored. The stacks bleed
+     * off at the same one-per-MOB_ACT pace they built up at, which is
+     * how long the defensive lockout lasts. */
+    ch->specials.frenzy_fatigue = 0;
+
     if (ench->temp[0] > 0) {
       ench->temp[0]--;
-
-      ch->specials.frenzy_fatigue = ench->temp[0] * step;
     }
 
     if (ench->temp[0] <= 0) {
@@ -1679,11 +1717,17 @@ void do_frenzy(CHAR *ch, char *argument, int cmd) {
       send_to_char("Your lingering frenzy finally fades.\n\r", ch);
       return;
     }
-    /* Starting a fresh frenzy. */
-    if (number(0, 120) > ch->skills[SKILL_FRENZY].learned) {
-      send_to_char("You failed to get into the frenzied mindset.\n\r", ch);
-      WAIT_STATE(ch, PULSE_VIOLENCE);
-      return;
+    /* Starting a fresh frenzy. An optional numeric argument limits the stacks. */
+    int stack_limit = 0;
+    char buf[MIL];
+
+    one_argument(argument, buf);
+
+    if (*buf) {
+      if (!is_number(buf) || ((stack_limit = atoi(buf)) < 1) || (stack_limit > FRENZY_MAX_STACKS)) {
+        printf_to_char(ch, "Usage: frenzy [max stacks, 1-%d]\n\r", FRENZY_MAX_STACKS);
+        return;
+      }
     }
 
     af.type = SKILL_FRENZY;
@@ -1700,7 +1744,8 @@ void do_frenzy(CHAR *ch, char *argument, int cmd) {
     fatigue_ench.duration = -1;
     fatigue_ench.temp[0] = 0; /* stacks */
     fatigue_ench.temp[1] = 0; /* phase: 0 active, 1 recovering */
-    fatigue_ench.temp[2] = 0; /* peak grace consumed */
+    fatigue_ench.temp[2] = 0; /* MOB_ACTs held at peak so far */
+    fatigue_ench.temp[3] = stack_limit; /* 0 = no limit beyond the normal cap */
     fatigue_ench.func = frenzy_fatigue_tick;
 
     ench_to_char(ch, &fatigue_ench, FALSE);
@@ -1713,12 +1758,13 @@ void do_frenzy(CHAR *ch, char *argument, int cmd) {
   }
 
   if (fatigue->temp[1] == 0) {
-    /* Active -- calling it off early. Stacks (and the HP debt) start
-     * bleeding back off from wherever they currently stand, same rate
-     * as they built up. */
+    /* Active -- calling it off early. Max HP is restored right away and
+     * the stacks start bleeding off from wherever they currently stand,
+     * same rate as they built up. */
     affect_from_char(ch, SKILL_FRENZY);
 
     fatigue->temp[1] = 1;
+    ch->specials.frenzy_fatigue = 0; /* Recovery restores max HP immediately. */
 
     act("$n calms down, though $e still looks shaken.", 1, ch, 0, 0, TO_ROOM);
     act("You calm down, though the frenzy has taken its toll.", 1, ch, 0, 0, TO_CHAR);
@@ -1801,7 +1847,7 @@ static void do_trap_place_marker(struct char_data *ch, const char *type_name, in
   }
   else if (obj_vnum == TRAP_OBJ_VNUM_BINDING_SNARE) {
     /* used for trigger chance */
-    OBJ_VALUE(obj, 1) = GET_LEVEL(ch) + (2 * GET_WIS_BONUS(ch));
+    OBJ_VALUE(obj, 1) = GET_LEVEL(ch) + (2 * GET_DEX_BONUS(ch));
     /* used for number of rounds the ench lasts */
     OBJ_VALUE(obj, 2) = 5 + (GET_WIS_BONUS(ch));
   }
@@ -1851,23 +1897,43 @@ int poison_dart_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg) {
   int dam = ench->temp[0];
   if (dam >= GET_HIT(ch)) dam = MAX(0, GET_HIT(ch) - 1); /* never let poison itself free ch mid-signal */
 
-  damage(ch, ch, dam, TYPE_UNDEFINED, DAM_POISON);
+  /* Self-damage: damage() only starts fights and changes position when victim != ch, so this
+     can't consume position-based effects (pummel etc.). DAM_NO_BLOCK_NO_FLEE keeps wimpy mobs
+     from fleeing mid-signal. The clamp above means the poison can never kill. */
+  if (dam > 0) damage(ch, ch, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
 
   return FALSE;
 }
 
+#define TRAP_POISON_DART_DAM_MAX 200 /* Cap on poison damage per round. */
+
+/* If the victim is already poisoned, keep whichever is higher of the existing and the
+   new damage per round, and whichever is longer of the remaining and the new duration,
+   so a weaker trap can never downgrade a stronger one but a stronger one refreshes it. */
 void apply_poison_dart_trap(CHAR *victim, OBJ *obj) {
   if (!victim || !obj) return;
+
+  int dam = MIN(OBJ_VALUE(obj, 3) / 3, TRAP_POISON_DART_DAM_MAX);
+  int duration = OBJ_VALUE(obj, 2);
+
+  ENCH *existing = ench_get_from_char(victim, ENCH_NAME_POISON_DART_TRAP, 0);
+
+  if (existing) {
+    existing->temp[0] = MAX(existing->temp[0], dam);
+    existing->duration = MAX(existing->duration, duration);
+
+    return;
+  }
 
   ENCH poison_ench = { 0 };
 
   poison_ench.name = ENCH_NAME_POISON_DART_TRAP;
-  poison_ench.duration = OBJ_VALUE(obj, 2);
+  poison_ench.duration = duration;
   poison_ench.interval = ENCH_INTERVAL_ROUND;
-  poison_ench.temp[0] = OBJ_VALUE(obj, 3) / 3;
+  poison_ench.temp[0] = dam;
   poison_ench.func = poison_dart_tick;
 
-  ench_to_char(victim, &poison_ench, TRUE);
+  ench_to_char(victim, &poison_ench, FALSE);
 }
 
 int trap_poison_dart(OBJ *dart, CHAR *ch, int cmd, char *arg)
@@ -1890,6 +1956,9 @@ int trap_poison_dart(OBJ *dart, CHAR *ch, int cmd, char *arg)
   }
   return FALSE;
 }
+
+#define TRAP_SNARE_DAM_MIN 100
+#define TRAP_SNARE_DAM_MAX 200
 
 int trap_binding_snare(OBJ *snare, CHAR *ch, int cmd, char *arg)
 {
@@ -1921,6 +1990,19 @@ int trap_binding_snare(OBJ *snare, CHAR *ch, int cmd, char *arg)
       send_to_room(buf, CHAR_REAL_ROOM(victim));
       break;
     }
+
+    /* The snare also bites. Damage is never lethal: the Batter path keeps using the victim after signaling this
+       trap, and DAM_NO_BLOCK_NO_FLEE stops a wimpy NPC from fleeing the room out from under that same caller. */
+    int dam = number(TRAP_SNARE_DAM_MIN, TRAP_SNARE_DAM_MAX);
+    if (dam >= GET_HIT(victim)) dam = MAX(0, GET_HIT(victim) - 1);
+
+    if (dam > 0) {
+      sprintf(buf, "The snare's thread cinches tight, biting deep into %s!\n\r", GET_SHORT(victim));
+      send_to_room(buf, CHAR_REAL_ROOM(victim));
+
+      damage(victim, victim, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
+    }
+
     extract_obj(snare);
   }
   return FALSE;
@@ -2749,7 +2831,7 @@ void do_degenerate(CHAR *ch, char *arg, int cmd) {
   int hp_to_convert = MIN(MAX(GET_HIT(ch) - 10, 0), (GET_MAX_MANA(ch) - GET_MANA(ch)) / 2);
 
   GET_HIT(ch) -= hp_to_convert;
-  GET_MANA(ch) = MIN(GET_MANA(ch) + (hp_to_convert * 2), GET_MAX_MANA(ch));
+  GET_MANA(ch) = MIN(GET_MANA(ch) + (hp_to_convert), GET_MAX_MANA(ch));
 
   ench_to_char(ch, ench_get_from_global(0, ENCHANT_DEGENERATE), FALSE);
 }

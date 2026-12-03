@@ -1185,7 +1185,7 @@ int dm_uber_musashi(CHAR *uber, CHAR *ch, int cmd, char *arg)
   return FALSE;
 }
 
-#define KATANA_CHARGE 120
+#define KATANA_CHARGE 600
 
 int dm_katana(OBJ *katana, CHAR *ch, int cmd, char *argument)
 {
@@ -1197,8 +1197,8 @@ int dm_katana(OBJ *katana, CHAR *ch, int cmd, char *argument)
     // chance to remove protective magic around target
     vict = ch->specials.fighting;
     OBJ_SPEC(katana)++;
-    if( IS_NPC(vict) && vict->nr_v == 11300 ) return FALSE;
-    spec_chance = MIN ( MAX(0, OBJ_SPEC(katana) - KATANA_CHARGE), 33 );
+    if( IS_NPC(vict) && vict->nr_v == 11300 ) return FALSE; // cannot spec on Uber Strahd
+    spec_chance = MIN ( MAX(0, OBJ_SPEC(katana) - KATANA_CHARGE), 10 );
     if( chance( spec_chance ) ) {
       dm_katana_cleanse(ch, vict);
       damage(ch, vict, number( 350, 500 ), TYPE_UNDEFINED, DAM_NO_BLOCK);

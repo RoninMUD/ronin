@@ -401,7 +401,8 @@ void do_spin_kick(CHAR *ch, char *argument, int cmd) {
     if ((temp_victim == ch) ||
         (IS_NPC(temp_victim) && (GET_RIDER(temp_victim) == ch)) ||
         (IS_MORTAL(temp_victim) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) ||
-        (IS_MORTAL(temp_victim) && GET_OPPONENT(temp_victim) && ROOM_CHAOTIC(CHAR_REAL_ROOM(ch)))) {
+        (IS_MORTAL(temp_victim) && GET_OPPONENT(temp_victim) && ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) ||
+        is_group_charmed_follower(temp_victim, ch)) {
       continue;
     }
 
@@ -678,7 +679,7 @@ void do_ambush(struct char_data *ch, char *arg, int cmd) {
     return;
   }
 
-  if (GET_OPPONENT(victim)) {
+  if (GET_OPPONENT(victim) && !check_subclass(ch, SC_TRAPPER, 2)) {
     send_to_char("You can't ambush a fighting person, they're too alert!\n\r", ch);
 
     return;
@@ -1524,6 +1525,12 @@ void do_punch(CHAR *ch, char *arg, int cmd) {
     skill_wait_victim(victim, SKILL_PUMMEL, CHAOSMODE ? number(1, 2) : 2);
   }
 
+  /* Warlord SC2: Shield Bash - A successful punch against a target that is not fighting the Warlord (i.e. the Warlord
+     is not tanking it) may add a shield bash. Damage only, since punch already knocks the target down. */
+  if (IS_MORTAL(ch) && IS_ALIVE(victim) && (GET_OPPONENT(victim) != ch)) {
+    warlord_shield_bash(ch, victim, FALSE);
+  }
+
   skill_wait_user(ch, SKILL_PUNCH, 2);
 }
 
@@ -2178,7 +2185,8 @@ void do_coin_toss(CHAR *ch, char *argument, int cmd) {
           (IS_IMMORTAL(temp_victim)) ||
           (IS_NPC(temp_victim) && (GET_RIDER(temp_victim) == ch)) ||
           (IS_MORTAL(temp_victim) && !ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) ||
-          (IS_MORTAL(temp_victim) && GET_OPPONENT(temp_victim) && ROOM_CHAOTIC(CHAR_REAL_ROOM(ch)))) {
+          (IS_MORTAL(temp_victim) && GET_OPPONENT(temp_victim) && ROOM_CHAOTIC(CHAR_REAL_ROOM(ch))) ||
+          is_group_charmed_follower(temp_victim, ch)) {
         continue;
       }
 

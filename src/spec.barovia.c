@@ -1169,10 +1169,66 @@ int uber_bom(OBJ *bom, CHAR *ch, int cmd, char *argument)
   return FALSE;
 }
 
+/* value[0] holds the real time the pentacle was last ticked in the game, used to credit charges for time spent out of it. */
+#define PENTACLE_LAST_SEEN(o) OBJ_VALUE(o, 0)
+
+/* Returns the player holding the pentacle, directly or inside any depth of containers. */
+static CHAR *pentacle_owner(OBJ *pentacle) {
+  OBJ *top = pentacle;
+  CHAR *owner = NULL;
+
+  while (OBJ_IN_OBJ(top)) {
+    top = OBJ_IN_OBJ(top);
+  }
+
+  owner = OBJ_EQUIPPED_BY(top) ? OBJ_EQUIPPED_BY(top) : OBJ_CARRIED_BY(top);
+
+  return (owner && !IS_NPC(owner)) ? owner : NULL;
+}
+
+/* Approximates missed twilights as one per mud day (96 real minutes) spent out of the game, with no carry-over. */
+static void pentacle_credit_away(OBJ *pentacle, CHAR *owner) {
+  time_t now = time(0);
+  long last = PENTACLE_LAST_SEEN(pentacle);
+  int missed = 0, old_spec = 0;
+
+  /* Time spent on the ground or on a mob doesn't count. */
+  if (!owner) {
+    PENTACLE_LAST_SEEN(pentacle) = 0;
+    return;
+  }
+
+  PENTACLE_LAST_SEEN(pentacle) = (int)now;
+
+  if (last <= 0) return;
+
+  missed = (int)((now - last) / SECS_PER_MUD_DAY);
+
+  if (missed <= 0) return;
+
+  old_spec = OBJ_SPEC(pentacle);
+  OBJ_SPEC(pentacle) = MIN(20, old_spec + missed);
+
+  if (OBJ_SPEC(pentacle) > old_spec) {
+    send_to_char("The pentacle hums with cold energy it gathered while you were away.\n\r", owner);
+  }
+
+  /* If back during the sunset hour, mark it as counted so the sunset charge below isn't also given for the same night. */
+  if (time_info.hours == 21) {
+    pentacle->obj_flags.timer = 1;
+  }
+}
+
 int strahd_pentacle(OBJ *pentacle, CHAR *ch, int cmd, char *argument)
 {
   char buf[MAX_INPUT_LENGTH];
   struct affected_type_5 af;
+  //MSG_TICK is sent with no ch, so find the owner (worn, carried, or in a container) and credit any time spent out of the game
+  if (cmd == MSG_TICK) {
+    ch = pentacle_owner(pentacle);
+    pentacle_credit_away(pentacle, ch);
+  }
+
   CHAR *zombie = NULL;
 
   //at sunset, iterate the OBJ_SPEC, mark that the sunset hour was already counted with obj_flags.timer boolean
