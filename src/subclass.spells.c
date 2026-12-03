@@ -1267,9 +1267,11 @@ static void apply_corrosive_slime(CHAR *victim, int per_stack) {
     return;
   }
 
+  /* Reapplying adds a stack and keeps the higher per-stack damage of the existing and
+     new slime. The duration is deliberately left alone. */
   int stacks = MIN(slime->temp[0] + 1, SLIME_MAX_STACKS);
   slime->temp[0] = stacks;
-  slime->temp[1] = per_stack;
+  slime->temp[1] = MAX(slime->temp[1], per_stack);
 }
 
 /* One ending for every case (expiry, orphaned, dismissed, destroyed).

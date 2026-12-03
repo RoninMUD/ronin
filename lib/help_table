@@ -2344,8 +2344,9 @@ The Trapper places a poison dart trap in the room.  It only triggers on NPCs.
 Every 10 seconds, the chance it triggers is (Trapper level + DEX bonus)%.
  
 A poisoned monster takes poison damage every round equal to one third of the
-Trapper's hit point regeneration, for 10 + WIS bonus rounds. This poison cannot
-kill.
+Trapper's hit point regeneration (to a maximum of 200), for 10 + WIS bonus
+rounds. This poison cannot kill. If the monster is already poisoned, it keeps
+the higher damage and the longer remaining duration of the old and new poison.
  
 See Also: TRAP TRAPPER BATTER "STAT BONUS"
 #
@@ -7329,16 +7330,20 @@ strike over and over. While frenzied, attackers hit the Trapper 70% of the
 time, and every stack of Frenzy gives a (DEX bonus + 40)% chance of an extra
 hit each round.
  
-Stacks build by one on every 10 seconds. Each stack costs 10% of the Trapper's
-true maximum hit points (a temporary loss that is not saved). The maximum number
-of stacks depends on 2 * the Trapper's WIMPY setting, so a higher WIMPY setting
-results in fewer stacks.
+Stacks build by one on every 10 seconds, up to a maximum of 10. You can stop
+the build-up early by giving a number, such as FRENZY 8 to stop at 8 stacks.
+Each stack costs a percentage of the Trapper's true maximum hit points (a
+temporary loss that is not saved): 8% each at 18 CON or lower, dropping
+steadily to 3% each at 25 CON. The Trapper's WIMPY setting can also lower the
+maximum number of stacks: frenzy will not drain the Trapper below 2 * WIMPY
+hit points.
  
 Frenzy follows a cycle: it ramps up, holds at its peak for 30 seconds, and then
-fatigue sets in. Once fatigued the bonuses end and the stacks bleed off by one
-on every monster action. Ending frenzy early skips straight to recovery. Frenzy
-cannot be started again until the Trapper has fully recovered. It can be started
-while fighting.
+fatigue sets in. Once fatigued the bonuses end, your maximum hit points are
+fully restored, and the stacks bleed off by one on every monster action while
+the restrictions below remain. Ending frenzy early skips straight to recovery.
+Frenzy cannot be started again until the Trapper has fully recovered. It can be
+started while fighting.
  
 While frenzied or fatigued the Trapper cannot dodge, flee, or rescue, and can
 not rent.
