@@ -1248,7 +1248,9 @@ int corrosive_slime_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *ar
   if (dam > 0) {
     act("Corrosive slime eats away at $n.", FALSE, ch, 0, 0, TO_ROOM);
     act("The corrosive slime eats away at you!", FALSE, ch, 0, 0, TO_CHAR);
-    GET_HIT(ch) -= dam; // using this instead of damage() to avoid catching pummels etc.
+    /* Self-damage: damage() only starts fights and changes position when victim != ch, so this
+       can't consume position-based effects (pummel etc.). The clamp above means it can't kill. */
+    damage(ch, ch, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
   }
 
   return FALSE;

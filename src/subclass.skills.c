@@ -1897,9 +1897,10 @@ int poison_dart_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg) {
   int dam = ench->temp[0];
   if (dam >= GET_HIT(ch)) dam = MAX(0, GET_HIT(ch) - 1); /* never let poison itself free ch mid-signal */
 
-  /* Applied straight to GET_HIT instead of through damage() so the poison can't consume
-     position-based effects (pummel etc.) and, like the slime, can never kill. */
-  if (dam > 0) GET_HIT(ch) -= dam;
+  /* Self-damage: damage() only starts fights and changes position when victim != ch, so this
+     can't consume position-based effects (pummel etc.). DAM_NO_BLOCK_NO_FLEE keeps wimpy mobs
+     from fleeing mid-signal. The clamp above means the poison can never kill. */
+  if (dam > 0) damage(ch, ch, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
 
   return FALSE;
 }
