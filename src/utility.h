@@ -166,6 +166,7 @@ int MAX_PRAC(CHAR *ch);
 
 //Function to take a mob and reward AQP to all mortals in the room.
 void mob_aq_reward(int aqp_reward, CHAR *mob);
+void mob_aq_reward_filtered(int aqp_reward, CHAR *mob, bool (*eligible)(CHAR *));
 
 
 //Function to Randomly Remove Antis from Items
