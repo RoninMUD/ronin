@@ -1143,6 +1143,7 @@ struct char_special_data
 /*  int carry_weight;*/      /* Carried weight                          */
   ubyte carry_items;        /* Number of items carried                 */
   int timer;               /* Timer for update                        */
+  bool veil_visit_earns_aqp; /* Set by the broker on each Veil admission. */
   sh_int was_in_room;      /* storage of location for linkdead people */
   sh_int apply_saving_throw[MAX_SAVE]; /* Saving throw (Bonuses)             */
   sbyte conditions[MAX_COND];      /* Drunk full etc.                        */

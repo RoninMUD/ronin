@@ -144,18 +144,23 @@ int has_used_daily_qp(char *name, char *quest)
     return FALSE;
 }
 
-void add_daily_qp_user(char *name, char *quest)
+static bool add_daily_qp_user(char *name, char *quest)
 {
     FILE *fp;
 
     if (!(fp = fopen(DAILY_QP_FILE, "a")))
     {
         perror("add_daily_qp_user fopen");
-        return;
+        return FALSE;
     }
 
-    fprintf(fp, "%s|%s\n", name, quest);
-    fclose(fp);
+    bool written = fprintf(fp, "%s|%s\n", name, quest) >= 0;
+    if (fclose(fp) != 0 || !written)
+    {
+        perror("add_daily_qp_user");
+        return FALSE;
+    }
+    return TRUE;
 }
 
 void reset_daily_qp_file(void)
@@ -252,48 +257,35 @@ int daily_qp_keeper(CHAR *mob, CHAR *ch, int cmd, char *arg)
                 return TRUE;
             }
 
+            int entrance = real_room(DAILY_QP_ZONE_ROOM);
+            if (entrance < 0)
+                return TRUE;
+
             for (vict = ROOM_PEOPLE(CHAR_REAL_ROOM(mob)); vict; vict = next_vict)
             {
                 next_vict = CHAR_NEXT_IN_ROOM(vict);
-
                 if (!(vict) || IS_NPC(vict))
                 {
                     continue;
                 }
 
-                if (has_used_daily_qp(GET_NAME(vict), VEIL_QUEST_NAME))
-                {
-                    if (IS_IMMORTAL(vict))
-                    {
-                        act("Why you want to do this again is beyond my comprehension.....\n\r", FALSE, mob, 0, vict, TO_VICT);
-                    }
-                    else
-                    {
-                        // send_to_char("The guardian shakes its head. You have already claimed your reward today.\n\r", ch);
-                        act("You have already claimed your reward today.\n\r", FALSE, mob, 0, vict, TO_VICT);
-                    }
-                }
-                else
-                {
+                char_from_room(vict);
+                char_to_room(vict, entrance);
+                if (CHAR_REAL_ROOM(vict) != entrance)
+                    continue;
 
-                    if (IS_IMMORTAL(ch))
-                    {
-                        act("You shouldnt be exploring these areas as an immort.\n\r", FALSE, mob, 0, vict, TO_VICT);
-                    }
-                    else
-                    {
-                        // send_to_char("The guardian shakes its head. You have already claimed your reward today.\n\r", ch);
-                        // act("You have already claimed your reward today.\n\r", FALSE, mob, 0, ch, TO_CHAR);
-                        send_to_char("The guardian nods and gestures. You are enveloped in mist...\n\r", vict);
-                    }
-
-                    char_from_room(vict);
-                    char_to_room(vict, real_room(DAILY_QP_ZONE_ROOM)); // define this
-
-                    do_look(vict, "", 0);
-
+                vict->specials.veil_visit_earns_aqp =
+                    !has_used_daily_qp(GET_NAME(vict), VEIL_QUEST_NAME) &&
                     add_daily_qp_user(GET_NAME(vict), VEIL_QUEST_NAME);
-                }
+
+                if (IS_IMMORTAL(vict))
+                    act("You shouldnt be exploring these areas as an immort.\n\r", FALSE, mob, 0, vict, TO_VICT);
+                else
+                    send_to_char("The guardian nods and gestures. You are enveloped in mist...\n\r", vict);
+                if (IS_MORTAL(vict) && !vict->specials.veil_visit_earns_aqp)
+                    send_to_char("You won't earn AQP in the Veil on this visit.\n\r", vict);
+
+                do_look(vict, "", 0);
             }
 
             return TRUE;
@@ -387,10 +379,14 @@ int daily_qp_keeper(CHAR *mob, CHAR *ch, int cmd, char *arg)
     return FALSE;
 }
 
+static bool veil_reward_eligible(CHAR *ch)
+{
+    return ch->specials.veil_visit_earns_aqp;
+}
+
 int veil_mob_echo(CHAR *mob, CHAR *ch, int cmd, char *arg)
 {
     // These are default declarations to give variables to characters.
-    char buf[MAX_STRING_LENGTH];
     int reward = 1;
     // Define any other variables
 
@@ -403,9 +399,7 @@ int veil_mob_echo(CHAR *mob, CHAR *ch, int cmd, char *arg)
     switch (cmd)
     {
     case MSG_DIE: // on boss death reward AQP
-        sprintf(buf, "%s has been slain, the veil rewards you.\n\r", GET_SHORT(mob));
-        send_to_room(buf, CHAR_REAL_ROOM(mob));
-        mob_aq_reward(reward, mob);
+        mob_aq_reward_filtered(reward, mob, veil_reward_eligible);
         break;
     }
     return FALSE;
@@ -430,7 +424,6 @@ int calculate_mortal_reward(int num_mortals)
 int veil_mob_echo_upgraded(CHAR *mob, CHAR *ch, int cmd, char *arg)
 {
     // These are default declarations to give variables to characters.
-    char buf[MAX_STRING_LENGTH];
     int reward = 2;
     // int mortal_count;
     //  Define any other variables
@@ -446,9 +439,7 @@ int veil_mob_echo_upgraded(CHAR *mob, CHAR *ch, int cmd, char *arg)
     switch (cmd)
     {
     case MSG_DIE: // on boss death reward AQP
-        sprintf(buf, "%s has been slain, the veil rewards you.\n\r", GET_SHORT(mob));
-        send_to_room(buf, CHAR_REAL_ROOM(mob));
-        mob_aq_reward(reward, mob);
+        mob_aq_reward_filtered(reward, mob, veil_reward_eligible);
         break;
     }
     return FALSE;
