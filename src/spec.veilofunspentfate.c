@@ -278,7 +278,7 @@ int daily_qp_keeper(CHAR *mob, CHAR *ch, int cmd, char *arg)
                     !has_used_daily_qp(GET_NAME(vict), VEIL_QUEST_NAME) &&
                     add_daily_qp_user(GET_NAME(vict), VEIL_QUEST_NAME);
 
-                if (IS_IMMORTAL(ch))
+                if (IS_IMMORTAL(vict))
                     act("You shouldnt be exploring these areas as an immort.\n\r", FALSE, mob, 0, vict, TO_VICT);
                 else
                     send_to_char("The guardian nods and gestures. You are enveloped in mist...\n\r", vict);
