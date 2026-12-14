@@ -279,11 +279,11 @@ int daily_qp_keeper(CHAR *mob, CHAR *ch, int cmd, char *arg)
                     add_daily_qp_user(GET_NAME(vict), VEIL_QUEST_NAME);
 
                 if (IS_IMMORTAL(vict))
-                    act("You shouldnt be exploring these areas as an immort.\n\r", FALSE, mob, 0, vict, TO_VICT);
+                    act("You shouldn't be exploring these areas as an immort.\n\r\n\r", FALSE, mob, 0, vict, TO_VICT);
                 else
-                    send_to_char("The guardian nods and gestures. You are enveloped in mist...\n\r", vict);
+                    send_to_char("The guardian nods and gestures. You are enveloped in mist...\n\r\n\r", vict);
                 if (IS_MORTAL(vict) && !vict->specials.veil_visit_earns_aqp)
-                    send_to_char("You won't earn AQP in the Veil on this visit.\n\r", vict);
+                    send_to_char("You won't earn AQP in the Veil on this visit.\n\r\n\r", vict);
 
                 do_look(vict, "", 0);
             }
