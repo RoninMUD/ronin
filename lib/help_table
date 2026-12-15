@@ -2027,6 +2027,9 @@ Class: Ninja Nomad Paladin Warrior
 
 Spin will kick all the mobs in the same room as you except your mount and
 your group's charmed followers. The damage of your kick is (your level * 2).
+
+In chaotic rooms or during Chaos, Spin also targets other mortal players
+in the room who are not fighting, including members of your group.
 #
 AMBUSH
 
@@ -8869,11 +8872,15 @@ ZEAL
 Subclass Crusader: Level 4 (Paladin)
 
 This skill allows the Crusader to channel divine fury into an attack that
-targets all mobs in the same room with a single hit, except for the
-Crusader's mount and the group's charmed followers.  The Crusader is affected
-by a two-round skill input lag after using Zeal.  Creatures hit by this
-skill normally require a two-round recovery time, or one to two rounds
-during Chaos.
+targets all mobs in the same room except for the Crusader's mount and
+the group's charmed followers.  The Crusader is affected by a two-round
+skill input lag after using Zeal.
+
+In chaotic rooms or during Chaos, Zeal also targets other mortal players
+in the room who are not fighting, including members of the Crusader's
+group.  Targeted players normally experience two rounds of input lag,
+or one to two rounds during Chaos, even if the attack misses.  This lag
+does not apply to mobs.
 
 See Also: SUBCLASSES CRUSADER
 #
