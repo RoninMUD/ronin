@@ -1472,7 +1472,7 @@ Mage          Powerful damage spells are the Mage's forte.  His low hit
     (24) Death Spray                   (25) -
     (27) Lethal Fire                   (28) Disintegrate
     (29) Electric Shock                (32) Vampiric Touch
-    (40) Iron Skin                     (50) Rush
+    (40) Tremor                        (50) Rush
 #
 "PALADIN SPELLS"
 
@@ -1732,7 +1732,7 @@ practice % on parry for every 10 levels.
 You can improve your skills by using the practice command.
 
 Skills: block, disarm, dual, kick, knock, parry, punch, rescue, spin, throw,
-        triple (level 20), disembowel (level 40), quad (level 50)
+        triple (level 20), quad (level 50)
 
 See also: PRACTICE "CLASS PLACEMENT POINTS"
 #
@@ -1887,29 +1887,32 @@ SKILL        AP   BA   CL   CO   MU   NI   NO   PA   TH   WA
 -----------------------------------------------------------------------------
 Ambush                                      Y
 Assault                      Y         Y
+Assassinate   Y
 Backstab      Y                                       Y
-Bash          Y         Y    Y         Y         Y         Y
+Bash          Y         Y    Y         Y         Y
 Block                                            Y         Y
 Butcher                                     Y
-Camp               Y
+Camp               Y                        Y
 Circle                                                Y
 Coin Toss                                             Y
 Cunning                                               Y
-Disarm                       Y              Y    Y
-Disembowel                                  Y              Y
+Disarm                       Y              Y    Y         Y
+Disembowel                                  Y
 Dodge              Y                   Y    Y         Y
 Dual               Y         Y                             Y
+Evasion                                     Y
 Hide          Y                        Y              Y
 Hidden Blade  Y
 Kick          Y              Y         Y    Y    Y    Y    Y
 Knock                                                      Y
-Peek          Y    Y                        Y         Y
+Meditate                Y
+Peek          Y    Y                   Y    Y         Y
 Pick          Y    Y                        Y         Y
 Parry                                            Y         Y
 Pray                                             Y
 Pummel        Y              Y         Y         Y
 Punch                                                      Y
-Rescue                                      Y    Y         Y
+Rescue                       Y              Y    Y         Y
 Scan                                                  Y
 Sneak         Y                        Y              Y
 Spin                                   Y    Y    Y         Y
@@ -1931,8 +1934,8 @@ Class: Thief
 
 Usage: circle <target>
 
-A skill similar to Backstab, however it can be used during battle.  Circle
-inflicts the highest non-magic combat damage of any class skill.
+Circle is similar to Backstab, but can be used during battle.  You must
+wield a piercing or stinging weapon to use Circle.
 
 Circle damage is equal to the thief's normal attack damage, multiplied by:
 
@@ -2017,14 +2020,17 @@ KNOCK
 Class: Warrior
 
 The warrior can use brute force to break the locks on some doors.
-Successful use of this skill costs 30 movement points.
+Successful use of this skill costs 30 movement points.  Failing the initial
+skill check costs up to 20 movement points.
 #
 SPIN
 
 Class: Ninja Nomad Paladin Warrior
 
-A skill which will kick all the mobs in the same room as you. The damage
-of your kick is (your level * 2). You must learn how to kick first!
+Spin kicks the mobs in the same room as you, except for your own mount
+and your group's charmed followers.
+The damage of your kick is (your level * 2).  If you fail while unmounted,
+you fall to a sitting position.
 #
 AMBUSH
 
@@ -2144,8 +2150,7 @@ KICK
 Class: Anti-Paladin Commando Ninja Nomad Paladin Thief Warrior
 
 Kick is a combat skill that inflicts damage equal to two times the attacker's
-class level.  The user will experience 3 rounds of skill lag after a successful
-kick, and 2 rounds of skill lag on a failure.
+class level.  The user will experience 2 rounds of skill lag after a kick.
 
 The success of this skill is based on how well it is practiced, and
 the character's Dexterity.
@@ -2154,7 +2159,7 @@ See Also: PRACTICE DEXTERITY
 #
 BASH
 
-Class: Anti-Paladin Commando Ninja Paladin Warrior, Cleric (Level 35)
+Class: Anti-Paladin Commando Ninja Paladin, Cleric (Level 35)
 
 The success of a bash depends upon how well you learned it. To bash someone
 is to attempt to 'knock' that person over. If you succeed, you will inflict
@@ -2177,9 +2182,9 @@ PUMMEL
 Class: Anti-Paladin Commando Ninja Paladin
 
 A successful pummel will do minor damage and stun that person for a round,
-causing your next hit to do 2x damage.  You must first learn BASH to use this
-skill.  The chance of a successful pummel depends on how well you learn it and
-how well you learn BASH.
+causing your next hit to do 2x damage.  You must wield a weapon to pummel.
+The chance of a successful pummel depends on how well you learn it and
+your Dexterity.
 
 Pummeling a person who is resting or stunned will cause them to become
 incapacitated, receiving 2.33x damage on the next attack.
@@ -2201,9 +2206,6 @@ Class: Warrior
 
 A successful punch can 'knock' that person over. The damage of the punch is
 (your level * 2) hit points.
-
-If you miss you lose your balance and fall, you will have to stand up before
-you can move or do any other actions, unless you are tanking.
 
 A punch makes you unable to type commands for 2 rounds of violence.
 #
@@ -2263,7 +2265,8 @@ Level  Multiplier
    50  10x
 
 The chance of successfully backstabbing a target depends on how well you have
-practiced Backstab at your guild.  You can always backstab sleeping victims.
+practiced Backstab at your guild.  Sleeping victims bypass the normal skill
+check, but immunity to Backstab still applies.
 
 The Anti-Paladin's Assassinate skill also allows a sufficiently hidden, or
 invisible, Anti-Paladin to use the Backstab skill against a victim already in
@@ -2289,10 +2292,10 @@ Note: The healing only happens if you are not well Fed.
 #
 DISARM
 
-Class: Commando Nomad Paladin
+Class: Commando Nomad Paladin Warrior
 
 Disarms the victim by kicking his weapon out of his hand. You cannot disarm
-a victim who is more than six levels higher than you.
+a victim above level 30 or more than five levels higher than you.
 #
 TRAP
  
@@ -2374,9 +2377,10 @@ SUBDUE
 
 Class: Nomad
 
-Subdue is a Nomad skill. The other classes can still subdue monsters but they
-only have a 30% chance to succeed. If Nomad has very good in skill subdue they
-will have a 90% chance to subdue a monster.
+Only Nomads can subdue monsters.  Not all monsters can be subdued, and
+you cannot subdue a monster of a higher level than your own.  Your chance
+of success depends on how well you have practiced Subdue.  A successful
+attempt or a failed skill check costs 30 movement points.
 
 A subdued monster can be ridden.
 
@@ -2384,7 +2388,7 @@ See Also: STABLES
 #
 PRAY
 
-Class: Paladin
+Class: Paladin (Level 40)
 
 This skill gives the Paladin a quick way to fix his alignment.  During prayer,
 the Paladin is immobile, gaining 400 alignment points each tick until his
@@ -7285,8 +7289,8 @@ This also gives the ranger the ability to dodge
 attacks with more success.  With defend, the Ranger can get up 
 to -330 armor. This is the ultimate tanking ability.
 
-This also Raises the physical damage reduction of evasion to 35%.   You also 
-take 10% less damage from magic.  
+At Ranger level 5, Evasion reduces physical damage by 35% and magical
+damage by 10% whenever Evasion is on, even outside the Defend stance.
 
 While fighting, the tank cannot change this mode.
 
@@ -8250,7 +8254,8 @@ Usage: evasion (toggles on/off)
 
 When the Bandit/Nomad is in this protective position, all damage taken by
 physical attacks (bare hand attacks, weapon attacks, and skills) will be
-reduced by 20%.
+reduced by 20%.  At Ranger level 5, Evasion instead reduces physical
+damage by 35% and magical damage by 10%.
 
 This skill cannot be toggled on or off in combat.
 
@@ -8332,6 +8337,8 @@ DISEMBOWEL
 Class: Nomad (Level 40)
  
 Usage: disembowel <victim>
+
+You must wield a weapon with an edge or a point to disembowel someone.
  
 Disembowel is a vicious attack that deals a single melee hit against the target,
 multiplied by between the user's level divided by 10, up to their level divided
@@ -8345,8 +8352,8 @@ used at the end of combat, instead of the beginning.
 The user will experience 3 rounds of input lag after using Disembowel,
 regardless of success or failure.
  
-The success of this skill is based on how well it is practiced, and the user's
-Dexterity modifier.
+The success of this skill depends on how well it is practiced and the
+higher of your Strength to-hit bonus and your Dexterity modifier.
  
 See Also: NOMAD PRACTICE DEXTERITY MIMICRY
 #
@@ -8408,14 +8415,14 @@ that they use their heads to solve problems.  Nothing could be more true when it
 comes to the technique utilized by the Headbutt skill.  By slamming their thick
 skulls into their opponents, they can deal a significant amount of damage.
 
-This attack will deal 200 damage to the victim in a single motion and will also
-place them into the Stunned position.
+This attack deals four times the Gladiator's level in damage and places
+the victim in the Stunned position.
 
 The Gladiator will experience 2 rounds of input lag after an attempted Headbutt,
 their vision left spinning from the effort.
 
-The success of this skill is based on how well it is practiced, and the user's
-Dexterity modifier.
+The success of this skill depends on how well it is practiced and the
+higher of your Strength to-hit bonus and your Dexterity modifier.
 
 See Also: SUBCLASSES GLADIATOR PRACTICE DEXTERITY
 #
@@ -8539,13 +8546,13 @@ damage dealt by this skill is equal to one to four times the user's level.
 
 Additionally, this skill will stun, incapacitate, or even mortally wound a
 target, making the next attack made against the target much more effective.
-The chance for each position is 50%, 30%, and 20% respectively. The user will
+The chance for each position is 50%, 25%, and 25% respectively. The user will
 experience two rounds of lag after use.
 
 Clobber pierces through the powerful shielding granted by Invulnerability.
 
-The success of this skill is based on how well it is practiced, and the
-character's Dexterity modifier.
+The success of this skill depends on how well it is practiced and the
+higher of your Strength to-hit bonus and your Dexterity modifier.
 
 Note: The 'stun' effect of this skill will not bring the opponent down below 0
 hit points if it knocks them to mortally wounded, it will merely put them in the
@@ -8869,9 +8876,11 @@ ZEAL
 Subclass Crusader: Level 4 (Paladin)
 
 This skill allows the Crusader to channel divine fury into an attack that
-targets all mobs in the same room with a single hit.  The Crusader is affected
-by a two-round skill input lag after using Zeal.  All creatures hit by this
-skill also require a two-round recovery time.
+targets each mob in the room once, except for the Crusader's own mount
+and the group's charmed followers.
+The Crusader experiences two rounds of skill lag after using Zeal.
+Creatures hit by Zeal require two rounds to recover, or one to two
+rounds during Chaos.
 
 See Also: SUBCLASSES CRUSADER
 #
@@ -9741,6 +9750,8 @@ maximum amount of mana that can be restored per successful kick is 10.
  
 This skill causes a 2 round input lag for the Mystic, regardless of success or
 failure.  A successful Tigerkick will stun the victim for 2 rounds.
+If Invulnerability blocks the physical blow, the magical damage still
+applies, but the kick does not stun the victim or restore mana.
  
 The success of Tigerkick is dependent on how well the skill is practiced.
  
@@ -9881,10 +9892,10 @@ Note: This cannot be cast in battle.
 #
 QUAD
 
-Class: Warrior
+Class: Warrior (Level 50)
 
-A skill which gives an automatic forth attack during a fight. The chance of its
-success depends on how well you learn it.
+A skill which gives an automatic fourth attack during a fight. The chance
+of success depends on how well you learn it.
 
 See Also: DUAL TRIPLE
 #
@@ -10061,14 +10072,32 @@ During the remort process, a player gains exp at an increased multiple of the
 normal rate.  This increase is in effect until the remort pool of exp is
 exhausted.
 
-The multiple starts at 5x and increases as the player increases in power.  To
-be specific, the multiplier increases when:
+The multiplier starts at 4x.  Add the following bonuses as you reach
+each milestone:
 
-1. Stats hit 18
-2. Strength hits 18/51 and 18/100
-3. Level hits 30, 40, 45 and 50
+  +1x for each of STR, DEX, INT, WIS and CON at 18 or higher
+  +1x at 18/50 Strength and another +2x at 18/100
+  +1x at level 30, +1x at 40, +2x at 45 and +3x at 50
 
-See also: STATS REMORT
+Use your natural hit points and mana, excluding gains from Prestige.
+Each row gives the total bonus for that stat.  For classes that use
+both HP and mana, look up each separately and add the two bonuses.
+
+  Bonus    Warrior, Thief, Nomad    All other classes
+           HP only                  HP or mana
+   +0x        800 or less              750 or less
+   +2x        801-1100                 751-1000
+   +6x       1101-1400                1001-1250
+  +14x       1401-1700                1251-1500
+   Cap       1701 or more             1501 or more
+
+For example, a Cleric with 1001 HP and 800 mana gains +6x for HP and
++2x for mana, for a total bonus of +8x before the cap.
+
+The multiplier is capped at 24x before Prestige perks.  The perks at
+Prestige levels 5 and 355 each add 1x after the cap, for a maximum of 26x.
+
+See also: STATS REMORT PRESTIGE
 #
 CUNNING
 
