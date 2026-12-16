@@ -1605,6 +1605,7 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   char buf[MSL];
 
   int original_damage = dmg;
+  int consume_position = IS_PHYSICAL_DAMAGE(damage_type);
 
   if (!ch || !victim || !IS_ALIVE(victim) || !SAME_ROOM(victim, ch) || (dmg < 0)) return 0;
 
@@ -1819,6 +1820,8 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   if (victim != ch) {
     /* Process the victim. */
     if (GET_POS(victim) > POSITION_STUNNED) {
+      int old_pos = GET_POS(victim);
+
       /* Start the victim fighting the attacker. */
       if (!GET_OPPONENT(victim)) {
         set_fighting(victim, ch);
@@ -1833,6 +1836,10 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
       }
 
       GET_POS(victim) = POSITION_FIGHTING;
+
+      if (!consume_position && ((old_pos == POSITION_RESTING) || (old_pos == POSITION_SITTING))) {
+        GET_POS(victim) = old_pos;
+      }
     }
 
     /* Process the attacker. */
@@ -2264,7 +2271,13 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   /* It's so anticlimactic. */
   GET_HIT(victim) -= dmg;
 
+  int pos_before = GET_POS(victim);
+
   update_pos(victim);
+
+  if (!consume_position && (GET_HIT(victim) > 0) && (pos_before <= POSITION_STUNNED)) {
+    GET_POS(victim) = pos_before;
+  }
 
   /* Grant hit EXP. */
   if (victim != ch) {
