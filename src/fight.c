@@ -38,6 +38,9 @@
 #define BLOOD_DAMAGE_REDUCTION_PCT_PER_STACK 5
 #define BLOOD_DAMAGE_REDUCTION_MAX_PCT 30
 
+/* Number of 3-second combat pulses a position-based stun lasts before the victim recovers. */
+#define STUN_PULSES 2
+
 /* Structures */
 
 CHAR *combat_list = 0;      /* head of l-list of fighting chars */
@@ -235,6 +238,7 @@ void stop_fighting(CHAR *ch) {
 
   ch->next_fighting = 0;
   ch->specials.fighting = 0;
+  ch->stun_count = 0;
 
   update_pos(ch);
 }
@@ -4051,24 +4055,52 @@ void qhit(CHAR *ch, CHAR *victim, int type) {
 void perform_violence(void) {
   for (CHAR *ch = combat_list, *victim = GET_OPPONENT(ch); ch && victim; ch = combat_next_dude, victim = GET_OPPONENT(ch)) {
     combat_next_dude = ch->next_fighting;
-    
+
     if (DISPOSED(victim)) continue;
 
-    if (!AWAKE(ch) || !SAME_ROOM(ch, victim)) {
+    if (!SAME_ROOM(ch, victim)) {
       stop_fighting(ch);
+      continue;
     }
-    else {
-      /* Singal MSG_VIOLENCE before performing a melee hit. */
-      if (signal_char(ch, victim, MSG_VIOLENCE, "")) return;
 
-      /* Perform a melee hit. */
-      if (SAME_ROOM(ch, victim)) {
-        hit(ch, victim, TYPE_UNDEFINED);
+    /* A stunned, incapacitated, or mortally wounded victim stays locked to its
+       current target rather than being disengaged, so it cannot switch targets.
+       It holds its attack; while alive, a countdown expires the effect after
+       STUN_PULSES combat pulses and recovers the victim to fighting. A victim
+       at HP <= 0 cannot recover via update_pos, so it stays engaged (and keeps
+       bleeding out or being healed) without counting down. */
+    if (GET_POS(ch) == POSITION_STUNNED || GET_POS(ch) == POSITION_INCAP || GET_POS(ch) == POSITION_MORTALLYW) {
+      if (GET_HIT(ch) > 0) {
+        if (ch->stun_count <= 0) {
+          ch->stun_count = STUN_PULSES;
+        }
+
+        if (--ch->stun_count <= 0) {
+          ch->stun_count = 0;
+          update_pos(ch);
+        }
       }
 
-      /* Signal MSG_VIOLENCE_POST_HIT after performing a melee hit. */
-      if (signal_char(ch, victim, MSG_VIOLENCE_POST_HIT, "")) return;
+      continue;
     }
+
+    ch->stun_count = 0;
+
+    if (!AWAKE(ch)) {
+      stop_fighting(ch);
+      continue;
+    }
+
+    /* Singal MSG_VIOLENCE before performing a melee hit. */
+    if (signal_char(ch, victim, MSG_VIOLENCE, "")) return;
+
+    /* Perform a melee hit. */
+    if (SAME_ROOM(ch, victim)) {
+      hit(ch, victim, TYPE_UNDEFINED);
+    }
+
+    /* Signal MSG_VIOLENCE_POST_HIT after performing a melee hit. */
+    if (signal_char(ch, victim, MSG_VIOLENCE_POST_HIT, "")) return;
   }
 }
 
