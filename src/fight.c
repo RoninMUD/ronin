@@ -2275,10 +2275,6 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
 
   update_pos(victim);
 
-  if (!consume_position && (GET_HIT(victim) > 0) && (pos_before <= POSITION_STUNNED)) {
-    GET_POS(victim) = pos_before;
-  }
-
   /* Grant hit EXP. */
   if (victim != ch) {
     /* Enchanter SC5: Binding Mastery - hit EXP from charmed followers goes to the Enchanter. */
@@ -2494,6 +2490,10 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
         }
       }
       break;
+  }
+
+  if (!consume_position && (GET_HIT(victim) > 0) && (pos_before <= POSITION_STUNNED)) {
+    GET_POS(victim) = pos_before;
   }
 
   /* Handle link-dead players. */
