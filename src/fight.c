@@ -2534,8 +2534,15 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
     }
   }
 
-  /* Stop the victim fighting if it's in a non-awake state. */
-  if (!AWAKE(victim) && GET_OPPONENT(victim)) {
+  /* Stop the victim fighting if it's in a non-awake state. Stunned,
+     incapacitated, and mortally wounded victims are deliberately kept
+     locked to their current target (mirroring the hold-engage in
+     perform_violence) so they cannot be pulled from combat and re-aggro
+     a different attacker. */
+  if (!AWAKE(victim) && GET_OPPONENT(victim)
+      && GET_POS(victim) != POSITION_STUNNED
+      && GET_POS(victim) != POSITION_INCAP
+      && GET_POS(victim) != POSITION_MORTALLYW) {
     stop_fighting(victim);
   }
 
