@@ -39,7 +39,7 @@
 #define BLOOD_DAMAGE_REDUCTION_MAX_PCT 30
 
 /* Number of 3-second combat pulses a position-based stun lasts before the victim recovers. */
-#define STUN_PULSES 2
+#define STUN_PULSES 1
 
 /* Structures */
 
