@@ -1371,6 +1371,8 @@ struct char_data {
 
   CHAR *switched;                          /* Mobswitch Character Pointer */
 
+  int stun_count;                          /* Stun pulse countdown (runtime only, not saved) */
+
   int colors[MAX_COLORS];                  /* Color Array */
 
   struct bot_check bot;                    /* Anti-bot Data */
