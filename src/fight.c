@@ -2276,6 +2276,11 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   GET_HIT(victim) -= dmg;
 
   int pos_before = GET_POS(victim);
+  /* HP after this hit's damage but before any in-damage rescue (Divine
+     Intervention / Luck) can raise it back above 0. Used below so the
+     stance preserve never re-applies a downed position to a victim that
+     was legitimately recovered during this damage() call. */
+  int hit_before = GET_HIT(victim);
 
   update_pos(victim);
 
@@ -2496,7 +2501,13 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
       break;
   }
 
-  if (!consume_position && (GET_HIT(victim) > 0) && (pos_before <= POSITION_STUNNED)) {
+  /* Only preserve the victim's pre-hit stance for non-physical damage when
+     the victim was not downed going into this resolution. hit_before is the
+     HP after this hit's damage but before Divine Intervention / Luck could
+     heal it; without that guard a rescued (HP <= 0 -> > 0) victim would have
+     its stale STUNNED/INCAP/MORTALLYW position re-applied here, stranding it
+     in a warped combat state. */
+  if (!consume_position && (hit_before > 0) && (GET_HIT(victim) > 0) && (pos_before <= POSITION_STUNNED)) {
     GET_POS(victim) = pos_before;
   }
 
