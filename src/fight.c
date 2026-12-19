@@ -3857,13 +3857,16 @@ void hit(CHAR *ch, CHAR *victim, int type) {
     }
   }
 
-  /* Ensure victim engages ch if not already fighting someone. */
-  if (!GET_OPPONENT(victim)) {
+  /* Ensure victim engages ch if not already fighting someone. Stunned,
+     incapacitated, and mortally wounded victims are not pulled into combat
+     (mirroring the engage gate in damage()), so set_fighting() cannot
+     overwrite their downed position or re-engage them on a new target. */
+  if (!GET_OPPONENT(victim) && (GET_POS(victim) > POSITION_STUNNED)) {
     set_fighting(victim, ch);
   }
 
   /* Ensure ch engages victim if not already fighting someone. */
-  if (!GET_OPPONENT(ch)) {
+  if (!GET_OPPONENT(ch) && (GET_POS(ch) > POSITION_STUNNED)) {
     set_fighting(ch, victim);
   }
 
