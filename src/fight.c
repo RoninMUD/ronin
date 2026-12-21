@@ -1842,9 +1842,11 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
         set_fighting(ch, victim);
       }
 
-      /* NPCs have a chance to switch to a charmed NPC's master. */
+      /* NPCs have a chance to switch to a charmed NPC's master, but only when the charmed NPC is the one tanking (the NPC's current
+         opponent). Damage to a charmed NPC from room-wide effects (e.g. Earthquake) while the NPC fights someone else must not retarget it. */
       if (IS_NPC(ch) &&
           IS_NPC(victim) &&
+          (GET_OPPONENT(ch) == victim) &&
           IS_AFFECTED(victim, AFF_CHARM) &&
           GET_MASTER(victim) &&
           (CHAR_REAL_ROOM(GET_MASTER(victim)) == CHAR_REAL_ROOM(ch)) &&
