@@ -1555,6 +1555,15 @@ void cast_disrupt_sanct(ubyte level, CHAR *ch, char *arg, int type, CHAR *victim
   }
 }
 
+static int disrupt_sanct_enchant(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg) {
+  if (cmd == MSG_REMOVE_ENCH && IS_AFFECTED(ch, AFF_SANCTUARY)) {
+    print_spell_wear_off_message(ch, SPELL_DISRUPT_SANCT);
+    act("$n's white aura flickers, then shines steadily once more.", TRUE, ch, 0, 0, TO_ROOM);
+  }
+
+  return FALSE;
+}
+
 void spell_disrupt_sanct(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!spell_check_cast_ok(ch, victim, NO_CAST_SAFE_ROOM | NO_CAST_OTHER_PC_NOKILL_FLAG_ON)) return;
 
@@ -1563,7 +1572,7 @@ void spell_disrupt_sanct(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     print_spell_messages(victim, SPELL_DISRUPT_SANCT);
 
-    ench_apply(victim, TRUE, ENCH_NAME_DISRUPT_SANCT, 0, duration, ENCH_INTERVAL_ROUND, 0, 0, 0, 0, 0);
+    ench_apply(victim, TRUE, ENCH_NAME_DISRUPT_SANCT, 0, duration, ENCH_INTERVAL_ROUND, 0, 0, 0, 0, disrupt_sanct_enchant);
   }
 }
 
