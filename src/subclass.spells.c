@@ -371,7 +371,11 @@ void spell_distortion(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!spell_check_cast_ok(ch, victim, NO_CAST_SAFE_ROOM | NO_CAST_OTHER_PC_NOKILL_FLAG_ON)) return;
 
   if (IS_AFFECTED(victim, AFF_SPHERE) && !aff_affected_by(victim, SPELL_DISTORTION)) {
-    print_spell_messages(victim, SPELL_DISTORTION);
+    act(spell_text[SPELL_DISTORTION].to_char_msg, FALSE, victim, 0, 0, TO_CHAR);
+    act(spell_text[SPELL_DISTORTION].to_room_msg, TRUE, victim, 0, ch, TO_NOTVICT);
+    if (ch != victim) {
+      act("You twist $N's sphere until its edges blur.", FALSE, ch, 0, victim, TO_CHAR);
+    }
 
     aff_apply(victim, SPELL_DISTORTION, 2, 0, 0, 0, 0);
   }
