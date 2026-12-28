@@ -6685,7 +6685,6 @@ int wesley_zeppelin(CHAR *mob, CHAR *ch, int cmd, char *arg) {
 
 int butcher_steak (OBJ *obj,CHAR *ch,int cmd,char *arg) {
 	char buf[MAX_INPUT_LENGTH];
-	int mob_level_bonus;
 	CHAR *owner;
 	
    switch (cmd)
@@ -6700,14 +6699,11 @@ int butcher_steak (OBJ *obj,CHAR *ch,int cmd,char *arg) {
 
 		    if (get_obj_in_list_vis(ch, buf, ch->carrying) != obj) return FALSE;
 			
+			int mob_level_bonus = obj->obj_flags.cost / 10;
 			do_eat(owner, arg, cmd);
 			
 			//Upon Eating a steak - Restore 20% HP, 10% Mana and 30% Movement.
 			//If you are Well Fed - You dont get the healing.  That way you can eat to fill hunger.
-			//The Regen bonus is based on the level of the mob divided by 10
-			mob_level_bonus = obj->obj_flags.cost / 10;
-			
-			
 			if (!enchanted_by(owner, BUTCHER_STEAK_ENCHANT_NAME)){
 				send_to_char("You feel very well fed.\n\r", owner);
 				
@@ -6722,12 +6718,14 @@ int butcher_steak (OBJ *obj,CHAR *ch,int cmd,char *arg) {
 
 				GET_HIT(owner)  += hp_gain;
 				GET_MANA(owner) += mana_gain;
-				GET_MOVE(owner) += move_gain;
+				int move_cap = MIN(GET_MAX_MOVE(owner), SHRT_MAX);
+				if (GET_MOVE(owner) < move_cap)
+					GET_MOVE(owner) = MIN(GET_MOVE(owner) + move_gain, move_cap);
 				
 				
 				//Provide bonus based on Mob Level.
 				if(GET_CLASS(owner) == CLASS_WARRIOR || GET_CLASS(owner) == CLASS_THIEF || GET_CLASS(owner) == CLASS_NOMAD){
-					enchantment_apply(owner, FALSE, BUTCHER_STEAK_ENCHANT_NAME, 0, 4, ENCH_INTERVAL_TICK, mob_level_bonus, APPLY_HP_REGEN, 0, 0, NULL);			
+					enchantment_apply(owner, FALSE, BUTCHER_STEAK_ENCHANT_NAME, 0, 4, ENCH_INTERVAL_TICK, 5 * mob_level_bonus, APPLY_HP_REGEN, 0, 0, NULL);
 				}
 				else{
 					enchantment_apply(owner, FALSE, BUTCHER_STEAK_ENCHANT_NAME, 0, 4, ENCH_INTERVAL_TICK, mob_level_bonus, APPLY_MANA_REGEN, 0, 0, NULL);						
