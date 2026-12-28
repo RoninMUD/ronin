@@ -781,7 +781,8 @@ void do_song(CHAR* ch, char* arg, int cmd)
     {
       next_victim = tmp_victim->next_in_room;
 
-      if (ch != tmp_victim && (IS_NPC(tmp_victim) || ROOM_CHAOTIC(CHAR_REAL_ROOM(tmp_victim))) && !SAME_GROUP(ch, tmp_victim))
+      if (ch != tmp_victim && (IS_NPC(tmp_victim) || ROOM_CHAOTIC(CHAR_REAL_ROOM(tmp_victim))) && !SAME_GROUP(ch, tmp_victim) &&
+          !is_group_charmed_follower(tmp_victim, ch))
       {
         send_to_char("The torrent of music overwhelms your senses and pierces your soul.\n\r", tmp_victim);
 
