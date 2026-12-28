@@ -149,13 +149,12 @@ void do_song(CHAR* ch, char* arg, int cmd)
     return;
   }
 
-  if (IS_MORTAL(ch) && (!EQ(ch, HOLD) || OBJ_TYPE(EQ(ch, HOLD)) != ITEM_MUSICAL))
+  bool can_bladesing_with_weapon = IS_MORTAL(ch) && check_subclass(ch, SC_BLADESINGER, 3) &&
+                                   EQ(ch, WEAR_WIELD) && IS_OBJ_STAT(EQ(ch, WEAR_WIELD), ITEM_HUM);
+  if (IS_MORTAL(ch) && !can_bladesing_with_weapon && (!EQ(ch, HOLD) || OBJ_TYPE(EQ(ch, HOLD)) != ITEM_MUSICAL))
   {
-    // if the character is not a bladesinger with a humming weapon, they must be holding a musical instrument to sing
-    if (!(check_subclass(ch, SC_BLADESINGER, 3) && EQ(ch, WEAR_WIELD) && IS_OBJ_STAT(EQ(ch, WEAR_WIELD), ITEM_HUM))) {
-      send_to_char("You need to hold a musical instrument to sing a song.\n\r", ch);
-      return;
-    }
+    send_to_char("You need to hold a musical instrument to sing a song.\n\r", ch);
+    return;
   }
 
   arg = skip_spaces(arg);
@@ -205,7 +204,7 @@ void do_song(CHAR* ch, char* arg, int cmd)
 
   send_to_char("You sing the song.\n\r", ch);
 
-  if (IS_MORTAL(ch) && IS_SET(world[CHAR_REAL_ROOM(ch)].room_flags, NO_SONG))
+  if (IS_MORTAL(ch) && !can_bladesing_with_weapon && IS_SET(world[CHAR_REAL_ROOM(ch)].room_flags, NO_SONG))
   {
     send_to_char("The song has been absorbed by your surroundings.\n\r", ch);
     return;
