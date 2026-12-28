@@ -2104,18 +2104,18 @@ void do_batter(CHAR *ch, char *arg, int cmd) {
 
   if (check > GET_LEARNED(ch, SKILL_BATTER))
   {
-    act("$n tried to batter $N, but misses.", FALSE, ch, NULL, victim, TO_NOTVICT);
-    act("$N tried to batter you, but misses.", FALSE, ch, NULL, victim, TO_VICT);
-    act("You try to batter $N, but miss.", FALSE, ch, NULL, victim, TO_CHAR);
+    act("$n unleashes a flurry of hammerfists, but $N slips clear.", FALSE, ch, NULL, victim, TO_NOTVICT);
+    act("You slip clear as $n unleashes a flurry of hammerfists.", FALSE, ch, NULL, victim, TO_VICT);
+    act("You unleash a flurry of hammerfists, but $N slips clear.", FALSE, ch, NULL, victim, TO_CHAR);
     damage(ch, victim, 0, SKILL_BATTER, DAM_NO_BLOCK);
   }
   else
   {
     if ((IS_AFFECTED(victim, AFF_INVUL) && !breakthrough(ch, victim, SKILL_BATTER, BT_INVUL)))
     {
-      act("You pound on $N with your fists, but your battering has no effect.", FALSE, ch, 0, victim, TO_CHAR);
-      act("$N pounds on you with $s fists, but $s battering has no effect.", FALSE, ch, 0, victim, TO_VICT);
-      act("$n pounds on $N with $s fists, but $s battering has no effect.", FALSE, ch, 0, victim, TO_NOTVICT);
+      act("$N stands firm as your hammerfists glance off.", FALSE, ch, 0, victim, TO_CHAR);
+      act("$n rains hammerfists on you without leaving a mark.", FALSE, ch, 0, victim, TO_VICT);
+      act("$n rains hammerfists on $N without leaving a mark.", FALSE, ch, 0, victim, TO_NOTVICT);
 
       damage(ch, victim, 0, SKILL_BATTER, DAM_NO_BLOCK);
     }
@@ -2127,15 +2127,15 @@ void do_batter(CHAR *ch, char *arg, int cmd) {
       OBJ *trap = get_random_obj_by_vnum_list_in_room(trap_vnums, NUMELEMS(trap_vnums), CHAR_REAL_ROOM(ch));
 
       if (trap && chance(OBJ_VALUE(trap,1))) {
-        act("You pound on $N with your fists, knocking them into a trap.", FALSE, ch, 0, victim, TO_CHAR);
-        act("$N pounds on you with $s fists, knocking you into a trap.", FALSE, ch, 0, victim, TO_VICT);
-        act("$n pounds on $N with $s fists, knocking them into a trap.", FALSE, ch, 0, victim, TO_NOTVICT);
+        act("You drive $N backward into a trap with a flurry of hammerfists!", FALSE, ch, 0, victim, TO_CHAR);
+        act("$n drives you backward into a trap with a flurry of hammerfists!", FALSE, ch, 0, victim, TO_VICT);
+        act("$n drives $N backward into a trap with a flurry of hammerfists!", FALSE, ch, 0, victim, TO_NOTVICT);
 
         signal_object(trap, victim, MSG_TRAP_TRIGGER, "");
       } else {
-        act("You pound on $N with your fists.", FALSE, ch, 0, victim, TO_CHAR);
-        act("$N pounds on you with $s fists.", FALSE, ch, 0, victim, TO_VICT);
-        act("$n pounds on $N with $s fists.", FALSE, ch, 0, victim, TO_NOTVICT);
+        act("You hammer through $N's guard and drive $M to the ground!", FALSE, ch, 0, victim, TO_CHAR);
+        act("$n hammers through your guard and drives you to the ground!", FALSE, ch, 0, victim, TO_VICT);
+        act("$n hammers through $N's guard and drives $M to the ground!", FALSE, ch, 0, victim, TO_NOTVICT);
       }
 
       damage(ch, victim, calc_position_damage(GET_POS(victim), GET_LEVEL(ch) + (3 * GET_STR_BONUS(ch))), SKILL_BATTER, DAM_PHYSICAL);
