@@ -1600,8 +1600,14 @@ double apply_dmg_bonus(CHAR *ch) {
   return (100.0 + dmg_bonus) / 100.0;
 }
 
+static int resolve_damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type, bool *hit_image);
+
 /* Returns the amount of damage done after any/all mitigation. */
 int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
+  return resolve_damage(ch, victim, dmg, attack_type, damage_type, NULL);
+}
+
+static int resolve_damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type, bool *hit_image) {
   char buf[MSL];
 
   int original_damage = dmg;
@@ -1658,12 +1664,14 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
       int comrade_dmg = MAX(lround((dmg - victim_dmg) / comrades), 1);
       int victim_orig_room = CHAR_REAL_ROOM(victim);
 
-      act("Some of the damage intended for $n is reflected to $s comrades!", FALSE, victim, 0, 0, TO_ROOM);
-      act("Some of the damage intended for you is reflected to your comrades!", FALSE, victim, 0, 0, TO_CHAR);
-
-      damage(ch, victim, victim_dmg, attack_type, DAM_CAMARADERIE);
+      bool hit_image = FALSE;
+      resolve_damage(ch, victim, victim_dmg, attack_type, DAM_CAMARADERIE, &hit_image);
+      if (hit_image) return 0;
 
       if (IS_ALIVE(victim)) {
+        act("Some of the damage intended for $n is reflected to $s comrades!", FALSE, victim, 0, 0, TO_ROOM);
+        act("Some of the damage intended for you is reflected to your comrades!", FALSE, victim, 0, 0, TO_CHAR);
+
         for (CHAR *temp_victim = ROOM_PEOPLE(victim_orig_room), *next_victim; temp_victim; temp_victim = next_victim) {
           next_victim = temp_victim->next_in_room;
 
@@ -2032,6 +2040,7 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
       const int real_hit_chance = 100 / (image_count + 1);
 
       if (!chance(real_hit_chance)) {
+        if (hit_image) *hit_image = TRUE;
         dmg = 0;
 
         if (image_count > 1) {
