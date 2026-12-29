@@ -152,7 +152,7 @@ int mana_limit(CHAR *ch) {
  * @return The character's effective maximum movement points.
  */
 int move_limit(CHAR *ch) {
-  return GET_MAX_MOVE_POINTS(ch) + (!IS_NPC(ch) ? 100 : 0);
+  return MIN(GET_MAX_MOVE_POINTS(ch) + (!IS_NPC(ch) ? 100 : 0), SHRT_MAX);
 }
 
 int equipment_regen(CHAR *ch, int type) {

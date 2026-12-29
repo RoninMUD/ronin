@@ -6722,7 +6722,7 @@ int butcher_steak (OBJ *obj,CHAR *ch,int cmd,char *arg) {
 
 				GET_HIT(owner)  += hp_gain;
 				GET_MANA(owner) += mana_gain;
-				int move_cap = MIN(GET_MAX_MOVE(owner), SHRT_MAX);
+				int move_cap = GET_MAX_MOVE(owner);
 				if (GET_MOVE(owner) < move_cap)
 					GET_MOVE(owner) = MIN(GET_MOVE(owner) + move_gain, move_cap);
 				
