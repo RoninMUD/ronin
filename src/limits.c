@@ -152,7 +152,7 @@ int mana_limit(CHAR *ch) {
  * @return The character's effective maximum movement points.
  */
 int move_limit(CHAR *ch) {
-  return GET_MAX_MOVE_POINTS(ch) + (!IS_NPC(ch) ? 100 : 0);
+  return MIN(GET_MAX_MOVE_POINTS(ch) + (!IS_NPC(ch) ? 100 : 0), SHRT_MAX);
 }
 
 int equipment_regen(CHAR *ch, int type) {
@@ -199,6 +199,22 @@ int spell_regen(CHAR *ch, int type) {
       case HP_REGEN:
         if (aff->location == APPLY_HP_REGEN) {
           gain += aff->modifier;
+        }
+        break;
+    }
+  }
+
+  for (ENCH *ench = ch->enchantments; ench; ench = ench->next) {
+    switch (type) {
+      case MANA_REGEN:
+        if (ench->location == APPLY_MANA_REGEN) {
+          gain += ench->modifier;
+        }
+        break;
+
+      case HP_REGEN:
+        if (ench->location == APPLY_HP_REGEN) {
+          gain += ench->modifier;
         }
         break;
     }

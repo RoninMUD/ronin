@@ -476,8 +476,7 @@ void do_butcher(struct char_data *ch, char *argument, int cmd) {
       return;
     }
 
-    if(!(OBJ_TYPE(obj) == ITEM_CONTAINER) &&
-             (obj->obj_flags.value[3] != 1)) {
+    if (!IS_CORPSE(obj)) {
                send_to_char("You failed.\n\r", ch);
                return;
     }

@@ -462,6 +462,11 @@ void do_junk(CHAR *ch, char *arg, int cmd)
 
 void do_eat(struct char_data *ch, char *argument, int cmd)
 {
+  eat_food(ch, argument);
+}
+
+bool eat_food(CHAR *ch, char *argument)
+{
   char buf[100];
   struct obj_data *temp;
   struct affected_type_5 af;
@@ -471,19 +476,19 @@ void do_eat(struct char_data *ch, char *argument, int cmd)
   if(!(temp = get_obj_in_list_vis(ch,buf,ch->carrying)))
     {
       act("You can't find it!",FALSE,ch,0,0,TO_CHAR);
-      return;
+      return FALSE;
     }
 
   if((temp->obj_flags.type_flag != ITEM_FOOD) && (GET_LEVEL(ch) < LEVEL_IMM))
     {
       act("Your stomach refuses to eat that!?!",FALSE,ch,0,0,TO_CHAR);
-      return;
+      return FALSE;
     }
 
   if(GET_COND(ch,FULL)>20) /* Stomach full */
     {
       act("You are too full to eat more!",FALSE,ch,0,0,TO_CHAR);
-      return;
+      return FALSE;
     }
 
   act("$n eats $p.",TRUE,ch,temp,0,TO_ROOM);
@@ -517,6 +522,7 @@ void do_eat(struct char_data *ch, char *argument, int cmd)
   }
 
   extract_obj(temp);
+  return TRUE;
 }
 
 

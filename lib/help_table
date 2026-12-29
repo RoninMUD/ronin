@@ -2277,17 +2277,24 @@ BUTCHER
 
 Class: Nomad
 
-Butcher turns a corpse into a tasty steak.   This steak will now
-provide additional healing of hp, mana and movement.   
+Butcher turns a corpse into a steak. Eating the steak restores HP,
+mana and movement and grants the Well Fed enchantment.
 
-It will also provide a Well Fed buff that provides bonus regen 
-based on the level of the mob that created the corpse.
+Immediate restoration
+  HP       - 20% of maximum HP       (up to 400)
+  Mana     - 10% of maximum mana     (up to 100)
+  Movement - 30% of maximum movement (up to 600)
 
-HP - 20% of Max HP (Max 400)
-Mana - 10% of Max Mana (Max 100)
-Movement - 30% of Max Movement (Max 600)
+A steak cannot raise movement above your maximum.
 
-Note: The healing only happens if you are not well Fed.
+Well Fed lasts 4 ticks. For every 10 full levels of the mob that
+left the corpse, you gain the following bonus each tick.
+
+  Warriors, Thieves and Nomads - 5 HP
+  All other classes            - 1 mana
+
+While Well Fed, you can still eat steak to satisfy hunger. It will
+not restore HP, mana or movement, or refresh the enchantment.
 #
 DISARM
 
@@ -8520,7 +8527,8 @@ This extremely powerful room attack spell can cause serious damage to anything
 in the immediate vicinity.  This spell also has a higher than normal chance to
 paralyze those hit by it, as compared to the Paralyze spell.  There is no saving
 throw against the paralysis; only creatures that are immune to paralysis resist
-it.
+it. Rimefang spares your charmed followers and those of your group
+members from both damage and paralysis.
  
 Rimefang deals (level / 2 to level) additional damage at night or during the
 winter, and (level to level * 2) damage on a cold winter's eve.  After a
@@ -9330,8 +9338,8 @@ on the latest song's mana cost.
 This is a passive ability, but the damage bonus enchantment lasts
 10 rounds.
  
-A Bladesinger wielding a weapon with the HUM (humming) property can also
-sing without an instrument.
+Wielding a weapon with the HUM (humming) property lets you sing without
+an instrument, even in rooms that normally absorb songs (NO_SONG).
  
 See Also: SUBCLASSES BLADESINGER SONGS BARD
 #
@@ -9344,9 +9352,9 @@ Damage      : 350
 Mana        : 80
 
 An accomplished Bladesinger weaves songs and combat together in one
-fluid assault of musicality and physicality.  This song does damage
-to the room, in addition the Bladesinger will perform a hit against
-each target.
+fluid assault. Each target takes damage from the song, followed by
+a melee strike from the Bladesinger. Both attacks spare your
+charmed followers and those of your group members.
 
 See Also: SUBCLASSES BLADESINGER SONGS BARD
 #

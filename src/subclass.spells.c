@@ -371,7 +371,11 @@ void spell_distortion(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!spell_check_cast_ok(ch, victim, NO_CAST_SAFE_ROOM | NO_CAST_OTHER_PC_NOKILL_FLAG_ON)) return;
 
   if (IS_AFFECTED(victim, AFF_SPHERE) && !aff_affected_by(victim, SPELL_DISTORTION)) {
-    print_spell_messages(victim, SPELL_DISTORTION);
+    act(spell_text[SPELL_DISTORTION].to_char_msg, FALSE, victim, 0, 0, TO_CHAR);
+    act(spell_text[SPELL_DISTORTION].to_room_msg, TRUE, victim, 0, ch, TO_NOTVICT);
+    if (ch != victim) {
+      act("You twist $N's sphere until its edges blur.", FALSE, ch, 0, victim, TO_CHAR);
+    }
 
     aff_apply(victim, SPELL_DISTORTION, 2, 0, 0, 0, 0);
   }
@@ -685,6 +689,8 @@ void spell_rimefang(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
     next_vict = temp_vict->next_in_room;
 
     if ((temp_vict == ch) || IS_IMMORTAL(temp_vict) || (IS_NPC(ch) && IS_NPC(temp_vict))) continue;
+
+    if (is_group_charmed_follower(temp_vict, ch)) continue;
 
     if (IS_NPC(temp_vict) || ROOM_CHAOTIC(CHAR_REAL_ROOM(temp_vict))) {
       act("$n sends a wall of jagged ice cascading towards you!", FALSE, ch, 0, temp_vict, TO_VICT);
@@ -1549,6 +1555,15 @@ void cast_disrupt_sanct(ubyte level, CHAR *ch, char *arg, int type, CHAR *victim
   }
 }
 
+static int disrupt_sanct_enchant(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *arg) {
+  if (cmd == MSG_REMOVE_ENCH && IS_AFFECTED(ch, AFF_SANCTUARY)) {
+    print_spell_wear_off_message(ch, SPELL_DISRUPT_SANCT);
+    act("$n's white aura flickers, then shines steadily once more.", TRUE, ch, 0, 0, TO_ROOM);
+  }
+
+  return FALSE;
+}
+
 void spell_disrupt_sanct(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
   if (!spell_check_cast_ok(ch, victim, NO_CAST_SAFE_ROOM | NO_CAST_OTHER_PC_NOKILL_FLAG_ON)) return;
 
@@ -1557,7 +1572,7 @@ void spell_disrupt_sanct(ubyte level, CHAR *ch, CHAR *victim, OBJ *obj) {
 
     print_spell_messages(victim, SPELL_DISRUPT_SANCT);
 
-    ench_apply(victim, TRUE, ENCH_NAME_DISRUPT_SANCT, 0, duration, ENCH_INTERVAL_ROUND, 0, 0, 0, 0, 0);
+    ench_apply(victim, TRUE, ENCH_NAME_DISRUPT_SANCT, 0, duration, ENCH_INTERVAL_ROUND, 0, 0, 0, 0, disrupt_sanct_enchant);
   }
 }
 
