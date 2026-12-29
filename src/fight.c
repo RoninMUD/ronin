@@ -1680,9 +1680,12 @@ static int resolve_damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int 
           next_victim = temp_victim->next_in_room;
 
           if ((victim != temp_victim) && IS_MORTAL(temp_victim) && SAME_GROUP(victim, temp_victim) && affected_by_spell(temp_victim, SPELL_CAMARADERIE)) {
-            damage(ch, temp_victim, comrade_dmg, TYPE_UNDEFINED, DAM_CAMARADERIE);
+            bool comrade_hit_image = FALSE;
+            resolve_damage(ch, temp_victim, comrade_dmg, TYPE_UNDEFINED, DAM_CAMARADERIE, &comrade_hit_image);
 
-            act("You are hit by $N's reflected damage!", FALSE, temp_victim, NULL, ch, TO_CHAR);
+            if (!comrade_hit_image) {
+              act("You are hit by $N's reflected damage!", FALSE, temp_victim, NULL, ch, TO_CHAR);
+            }
           }
         }
       }
