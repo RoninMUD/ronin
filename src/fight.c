@@ -1669,7 +1669,11 @@ static int resolve_damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int 
       if (hit_image) return 0;
 
       if (IS_ALIVE(victim)) {
-        act("Some of the damage intended for $n is reflected to $s comrades!", FALSE, victim, 0, 0, TO_ROOM);
+        /* The hit may have made the victim flee or recall before sharing damage. */
+        for (CHAR *observer = ROOM_PEOPLE(victim_orig_room); observer; observer = observer->next_in_room) {
+          act("Some of the damage intended for $n is reflected to $s comrades!", FALSE, victim, observer, 0, TO_OTHER);
+        }
+
         act("Some of the damage intended for you is reflected to your comrades!", FALSE, victim, 0, 0, TO_CHAR);
 
         for (CHAR *temp_victim = ROOM_PEOPLE(victim_orig_room), *next_victim; temp_victim; temp_victim = next_victim) {
