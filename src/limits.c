@@ -204,6 +204,22 @@ int spell_regen(CHAR *ch, int type) {
     }
   }
 
+  for (ENCH *ench = ch->enchantments; ench; ench = ench->next) {
+    switch (type) {
+      case MANA_REGEN:
+        if (ench->location == APPLY_MANA_REGEN) {
+          gain += ench->modifier;
+        }
+        break;
+
+      case HP_REGEN:
+        if (ench->location == APPLY_HP_REGEN) {
+          gain += ench->modifier;
+        }
+        break;
+    }
+  }
+
   if (affected_by_spell(ch, SPELL_LUCK)) {
     switch (type) {
       case MANA_REGEN:
