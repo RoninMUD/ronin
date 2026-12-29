@@ -299,6 +299,7 @@ void do_at(CHAR *ch, char *arg, int cmd);
 void do_goto(CHAR *ch, char *arg, int cmd);
 void do_ask(CHAR *ch, char *arg, int cmd);
 void do_drink(CHAR *ch, char *arg, int cmd);
+bool eat_food(CHAR *ch, char *argument);
 void do_eat(CHAR *ch, char *arg, int cmd);
 void do_pour(CHAR *ch, char *arg, int cmd);
 void do_sip(CHAR *ch, char *arg, int cmd);

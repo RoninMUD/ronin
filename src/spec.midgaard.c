@@ -6700,7 +6700,7 @@ int butcher_steak (OBJ *obj,CHAR *ch,int cmd,char *arg) {
 		    if (get_obj_in_list_vis(ch, buf, ch->carrying) != obj) return FALSE;
 			
 			int mob_level_bonus = obj->obj_flags.cost / 10;
-			do_eat(owner, arg, cmd);
+			if (!eat_food(owner, arg)) return TRUE;
 			
 			//Upon Eating a steak - Restore 20% HP, 10% Mana and 30% Movement.
 			//If you are Well Fed - You dont get the healing.  That way you can eat to fill hunger.
