@@ -2062,13 +2062,17 @@ void do_affect(CHAR *ch, char *arg, int cmd) {
     }
   }
 
+  /* Display the Awareness toggle without attaching an affect to the character. */
+  AFF awareness = { .type = SKILL_AWARENESS, .duration = -1, .next = ch->affected };
+  AFF *affects = IS_SET(GET_TOGGLES(ch), TOG_AWARENESS) ? &awareness : ch->affected;
+
   /* Old do_affect for those that still want it. */
   if (style == AFFECT_STYLE_OLD) {
-    if (ch->affected || ch->enchantments) {
-      if (ch->affected) {
+    if (affects || ch->enchantments) {
+      if (affects) {
         printf_to_char(ch, "\n\rAffecting Spells/Skills:\n\r-----------------------\n\r");
 
-        for (AFF *temp_aff = ch->affected; temp_aff; temp_aff = temp_aff->next) {
+        for (AFF *temp_aff = affects; temp_aff; temp_aff = temp_aff->next) {
           printf_to_char(ch, "      Spell/Skill : '%s'\n\r", spell_text[temp_aff->type].name);
           printf_to_char(ch, "            Expires in %3d tick(s)\n\r", temp_aff->duration);
         }
@@ -2151,7 +2155,7 @@ void do_affect(CHAR *ch, char *arg, int cmd) {
     }
   }
 
-  if (!eq_aff[0] && !ch->affected && !ch->enchantments) {
+  if (!eq_aff[0] && !affects && !ch->enchantments) {
     send_to_char("You are not affected by any spell, skill or enchantment.\n\r", ch);
 
     return;
@@ -2165,8 +2169,8 @@ void do_affect(CHAR *ch, char *arg, int cmd) {
   struct affect_info_t aff_list[MAX_SPL_LIST] = { 0 };
 
   /* Process affects. */
-  if (ch->affected) {
-    for (AFF *temp_aff = ch->affected; temp_aff && (aff_list_idx < NUMELEMS(aff_list)); temp_aff = temp_aff->next) {
+  if (affects) {
+    for (AFF *temp_aff = affects; temp_aff && (aff_list_idx < NUMELEMS(aff_list)); temp_aff = temp_aff->next) {
       snprintf(aff_list[aff_list_idx].name, sizeof(aff_list[aff_list_idx].name), "%s", *spell_text[temp_aff->type].name ? spell_text[temp_aff->type].name : "Unknown");
       aff_list[aff_list_idx].source = AFF_SRC_AF;
       aff_list[aff_list_idx].type = temp_aff->type;
@@ -2250,7 +2254,7 @@ void do_affect(CHAR *ch, char *arg, int cmd) {
 
   send_to_char("\n\rAffected by:\n\r-----------\n\r", ch);
 
-  if (ch->affected) {
+  if (affects) {
     for (int i = 0; i <= aff_list_idx; i++) {
       if ((aff_list[i].source != AFF_SRC_AF) ||
           ((style == AFFECT_STYLE_BRIEF) && (aff_list[i].duration < 0)) ||
@@ -2406,7 +2410,7 @@ void do_affect(CHAR *ch, char *arg, int cmd) {
       snprintf(buf, sizeof(buf), "'%s'", aff_list[i].name);
 
       printf_to_char(ch, "Equipment:%s %-*s\n\r",
-        (ch->affected || ch->enchantments) ? "  " : "", (int)(longest_str + 2), buf);
+        (affects || ch->enchantments) ? "  " : "", (int)(longest_str + 2), buf);
 
       eq_printed = TRUE;
     }
