@@ -1248,8 +1248,8 @@ int corrosive_slime_tick(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char *ar
   if (dam > 0) {
     act("Corrosive slime eats away at $n.", FALSE, ch, 0, 0, TO_ROOM);
     act("The corrosive slime eats away at you!", FALSE, ch, 0, 0, TO_CHAR);
-    /* Self-damage: damage() only starts fights and changes position when victim != ch, so this
-       can't consume position-based effects (pummel etc.). The clamp above means it can't kill. */
+    /* Self-damage: non-physical damage does not consume position-based effects (pummel etc.),
+       so this can't clear them. The clamp above means it can't kill. */
     damage(ch, ch, dam, TYPE_UNDEFINED, DAM_NO_BLOCK_NO_FLEE);
   }
 
@@ -1827,16 +1827,7 @@ int incendiary_cloud_enchant(ENCH *ench, CHAR *ch, CHAR *signaler, int cmd, char
       dmg = GET_HIT(ch) - 1;
     }
 
-    int set_pos = POSITION_STANDING;
-
-    /* Don't consume position during combat. */
-    if (((GET_POS(ch) == POSITION_FIGHTING) || (GET_POS(ch) <= POSITION_STUNNED)) && (GET_OPPONENT(ch) && SAME_ROOM(ch, GET_OPPONENT(ch)))) {
-      set_pos = GET_POS(ch);
-    }
-
     damage(ch, ch, dmg, TYPE_UNDEFINED, DAM_FIRE);
-
-    GET_POS(ch) = MIN(GET_POS(ch), set_pos);
 
     return FALSE;
   }

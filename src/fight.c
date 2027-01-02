@@ -38,6 +38,9 @@
 #define BLOOD_DAMAGE_REDUCTION_PCT_PER_STACK 5
 #define BLOOD_DAMAGE_REDUCTION_MAX_PCT 30
 
+/* Number of 3-second combat pulses a position-based stun lasts before the victim recovers. */
+#define STUN_PULSES 1
+
 /* Structures */
 
 CHAR *combat_list = 0;      /* head of l-list of fighting chars */
@@ -235,6 +238,7 @@ void stop_fighting(CHAR *ch) {
 
   ch->next_fighting = 0;
   ch->specials.fighting = 0;
+  ch->stun_count = 0;
 
   update_pos(ch);
 }
@@ -1605,6 +1609,7 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   char buf[MSL];
 
   int original_damage = dmg;
+  int consume_position = IS_PHYSICAL_DAMAGE(damage_type);
 
   if (!ch || !victim || !IS_ALIVE(victim) || !SAME_ROOM(victim, ch) || (dmg < 0)) return 0;
 
@@ -1819,6 +1824,8 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   if (victim != ch) {
     /* Process the victim. */
     if (GET_POS(victim) > POSITION_STUNNED) {
+      int old_pos = GET_POS(victim);
+
       /* Start the victim fighting the attacker. */
       if (!GET_OPPONENT(victim)) {
         set_fighting(victim, ch);
@@ -1833,6 +1840,10 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
       }
 
       GET_POS(victim) = POSITION_FIGHTING;
+
+      if (!consume_position && ((old_pos == POSITION_RESTING) || (old_pos == POSITION_SITTING))) {
+        GET_POS(victim) = old_pos;
+      }
     }
 
     /* Process the attacker. */
@@ -2266,6 +2277,13 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
   /* It's so anticlimactic. */
   GET_HIT(victim) -= dmg;
 
+  int pos_before = GET_POS(victim);
+  /* HP after this hit's damage but before any in-damage rescue (Divine
+     Intervention / Luck) can raise it back above 0. Used below so the
+     stance preserve never re-applies a downed position to a victim that
+     was legitimately recovered during this damage() call. */
+  int hit_before = GET_HIT(victim);
+
   update_pos(victim);
 
   /* Grant hit EXP. */
@@ -2485,6 +2503,16 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
       break;
   }
 
+  /* Only preserve the victim's pre-hit stance for non-physical damage when
+     the victim was not downed going into this resolution. hit_before is the
+     HP after this hit's damage but before Divine Intervention / Luck could
+     heal it; without that guard a rescued (HP <= 0 -> > 0) victim would have
+     its stale STUNNED/INCAP/MORTALLYW position re-applied here, stranding it
+     in a warped combat state. */
+  if (!consume_position && (hit_before > 0) && (GET_HIT(victim) > 0) && (pos_before <= POSITION_STUNNED)) {
+    GET_POS(victim) = pos_before;
+  }
+
   /* Handle link-dead players. */
   if (!IS_NPC(victim) && !GET_DESCRIPTOR(victim) && (damage_type != DAM_NO_BLOCK_NO_FLEE)) {
     do_flee(victim, "", 0);
@@ -2519,8 +2547,15 @@ int damage(CHAR *ch, CHAR *victim, int dmg, int attack_type, int damage_type) {
     }
   }
 
-  /* Stop the victim fighting if it's in a non-awake state. */
-  if (!AWAKE(victim) && GET_OPPONENT(victim)) {
+  /* Stop the victim fighting if it's in a non-awake state. Stunned,
+     incapacitated, and mortally wounded victims are deliberately kept
+     locked to their current target (mirroring the hold-engage in
+     perform_violence) so they cannot be pulled from combat and re-aggro
+     a different attacker. */
+  if (!AWAKE(victim) && GET_OPPONENT(victim)
+      && GET_POS(victim) != POSITION_STUNNED
+      && GET_POS(victim) != POSITION_INCAP
+      && GET_POS(victim) != POSITION_MORTALLYW) {
     stop_fighting(victim);
   }
 
@@ -3835,13 +3870,16 @@ void hit(CHAR *ch, CHAR *victim, int type) {
     }
   }
 
-  /* Ensure victim engages ch if not already fighting someone. */
-  if (!GET_OPPONENT(victim)) {
+  /* Ensure victim engages ch if not already fighting someone. Stunned,
+     incapacitated, and mortally wounded victims are not pulled into combat
+     (mirroring the engage gate in damage()), so set_fighting() cannot
+     overwrite their downed position or re-engage them on a new target. */
+  if (!GET_OPPONENT(victim) && (GET_POS(victim) > POSITION_STUNNED)) {
     set_fighting(victim, ch);
   }
 
   /* Ensure ch engages victim if not already fighting someone. */
-  if (!GET_OPPONENT(ch)) {
+  if (!GET_OPPONENT(ch) && (GET_POS(ch) > POSITION_STUNNED)) {
     set_fighting(ch, victim);
   }
 
@@ -4040,24 +4078,52 @@ void qhit(CHAR *ch, CHAR *victim, int type) {
 void perform_violence(void) {
   for (CHAR *ch = combat_list, *victim = GET_OPPONENT(ch); ch && victim; ch = combat_next_dude, victim = GET_OPPONENT(ch)) {
     combat_next_dude = ch->next_fighting;
-    
+
     if (DISPOSED(victim)) continue;
 
-    if (!AWAKE(ch) || !SAME_ROOM(ch, victim)) {
+    if (!SAME_ROOM(ch, victim)) {
       stop_fighting(ch);
+      continue;
     }
-    else {
-      /* Singal MSG_VIOLENCE before performing a melee hit. */
-      if (signal_char(ch, victim, MSG_VIOLENCE, "")) return;
 
-      /* Perform a melee hit. */
-      if (SAME_ROOM(ch, victim)) {
-        hit(ch, victim, TYPE_UNDEFINED);
+    /* A stunned, incapacitated, or mortally wounded victim stays locked to its
+       current target rather than being disengaged, so it cannot switch targets.
+       It holds its attack; while alive, a countdown expires the effect after
+       STUN_PULSES combat pulses and recovers the victim to fighting. A victim
+       at HP <= 0 cannot recover via update_pos, so it stays engaged (and keeps
+       bleeding out or being healed) without counting down. */
+    if (GET_POS(ch) == POSITION_STUNNED || GET_POS(ch) == POSITION_INCAP || GET_POS(ch) == POSITION_MORTALLYW) {
+      if (GET_HIT(ch) > 0) {
+        if (ch->stun_count <= 0) {
+          ch->stun_count = STUN_PULSES;
+        }
+
+        if (--ch->stun_count <= 0) {
+          ch->stun_count = 0;
+          update_pos(ch);
+        }
       }
 
-      /* Signal MSG_VIOLENCE_POST_HIT after performing a melee hit. */
-      if (signal_char(ch, victim, MSG_VIOLENCE_POST_HIT, "")) return;
+      continue;
     }
+
+    ch->stun_count = 0;
+
+    if (!AWAKE(ch)) {
+      stop_fighting(ch);
+      continue;
+    }
+
+    /* Singal MSG_VIOLENCE before performing a melee hit. */
+    if (signal_char(ch, victim, MSG_VIOLENCE, "")) return;
+
+    /* Perform a melee hit. */
+    if (SAME_ROOM(ch, victim)) {
+      hit(ch, victim, TYPE_UNDEFINED);
+    }
+
+    /* Signal MSG_VIOLENCE_POST_HIT after performing a melee hit. */
+    if (signal_char(ch, victim, MSG_VIOLENCE_POST_HIT, "")) return;
   }
 }
 
