@@ -1507,6 +1507,14 @@ void point_update(void) {
         }
       }
 
+      /* Don't leave next_obj pointing at something about to be destroyed with obj. */
+      while (next_obj) {
+        OBJ *outer = next_obj->in_obj;
+        while (outer && outer != obj) outer = outer->in_obj;
+        if (!outer) break;
+        next_obj = next_obj->next;
+      }
+
       extract_obj(obj);
     }
   }
